@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gorille perché : du chat perché avec tes deux bras</title>
+<meta name="description" content="Un jeu de chat en 3D dans le navigateur, vu par les yeux d'un gorille. La caméra du téléphone lit tes bras : tu frappes le sol pour courir, tu tires sur les branches pour grimper.">
+<meta name="theme-color" content="#10261f">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2310261f'/><path d='M7 5l6 5h6l6-5v13a9 9 0 0 1-18 0z' fill='%23ff7a1a'/><circle cx='12.500' cy='16' r='3' fill='%23fff'/><circle cx='19.500' cy='16' r='3' fill='%23fff'/><circle cx='13' cy='16.500' r='1.300'/><circle cx='19' cy='16.500' r='1.300'/><path d='M12 22h8' stroke='%2310261f' stroke-width='2' stroke-linecap='round'/></svg>">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="js/main.js"><link rel="modulepreload" href="vendor/three/three.module.js">
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+</head>
+<body data-ecran="chargement">
+<canvas id="scene" aria-label="Le jeu en 3D"></canvas>
+<div id="alerte-chat" aria-hidden="true"></div><div id="alerte-perche" aria-hidden="true"></div>
+
+<section id="chargement" class="ecran">
+  <p class="logo"><span class="haut"><i>p</i><i>e</i><i>r</i><i>c</i><i>h</i><i>é</i></span><span class="bas">Gorille</span></p>
+  <div class="barre" role="progressbar" aria-label="Chargement"><i id="ch-barre"></i></div>
+  <p id="ch-texte">Chargement</p>
+</section>
+
+<section id="titre" class="ecran">
+  <div class="colonne">
+    <h1 class="logo" aria-label="Gorille perché"><span class="haut" aria-hidden="true"><i>p</i><i>e</i><i>r</i><i>c</i><i>h</i><i>é</i></span><span class="bas" aria-hidden="true">Gorille</span></h1>
+    <p class="intro">Tu vois par les yeux d'un gorille, et tes bras sont les siens. Frappe le sol pour courir, accroche-toi aux branches, ne te fais pas toucher.</p>
+    <fieldset class="choix" id="c-mode"><legend>Jeu</legend>
+      <label><input type="radio" name="mode" value="contagion" checked><span>Contagion</span></label>
+      <label><input type="radio" name="mode" value="perche"><span>Chat perché</span></label>
+      <label><input type="radio" name="mode" value="balade"><span>Balade</span></label>
+    </fieldset>
+    <div class="deux">
+    <fieldset class="choix" id="c-role"><legend>Tu commences</legend>
+      <label><input type="radio" name="role" value="souris" checked><span>Souris</span></label>
+      <label><input type="radio" name="role" value="chat"><span>Chat</span></label>
+    </fieldset>
+    <fieldset class="choix" id="c-niveau"><legend>Difficulté</legend>
+      <label><input type="radio" name="niveau" value="facile"><span>Facile</span></label>
+      <label><input type="radio" name="niveau" value="normal" checked><span>Normal</span></label>
+      <label><input type="radio" name="niveau" value="difficile"><span>Difficile</span></label>
+    </fieldset>
+    </div>
+    <p class="note" id="c-aide" aria-live="polite"></p>
+    <div class="boutons">
+      <button class="grand" id="b-tel">Jouer avec le téléphone</button>
+      <button class="grand second" id="b-pc">Jouer avec la caméra du PC</button>
+      <div class="rang"><button class="lien" id="b-clavier">Jouer au clavier</button><button class="lien" id="b-regles">Comment on joue</button></div>
+    </div>
+    <p class="note alarme" id="carte" hidden>Ton navigateur calcule la 3D sans la carte graphique, le jeu va ramer. Dans Chrome ou Edge : Paramètres, Système, active « accélération graphique », puis relance le navigateur.</p>
+    <p class="note" id="n-camera">L'image de la caméra reste sur l'appareil qui filme. Rien n'est enregistré.</p>
+  </div>
+</section>
+
+<section id="regles" class="ecran voile">
+  <div class="panneau">
+    <h2>Comment on joue</h2>
+    <p>Mets-toi à deux mètres de la caméra, visible de la tête aux hanches, avec la place d'ouvrir les bras. La lumière doit venir de devant.</p>
+    <p>Tes mains font tout. Rabats-les l'une après l'autre pour courir, ensemble pour sauter. Lève une main près d'un tronc, d'une branche ou d'un rebord : elle s'accroche. Tire vers le bas pour monter, relève la main pour lâcher. Si tu finis d'un coup sec, tu t'envoles. Tes mains tiennent sept secondes, puis elles glissent : pose-toi pour les reposer. Pour tourner, penche le buste.</p>
+    <div class="cote"><div><h3>Contagion</h3>
+    <p>Un gorille est chat. Celui qu'il touche devient chat et chasse avec lui. La partie s'arrête à la dernière souris, ou au bout de deux minutes trente.</p>
+    </div><div><h3>Chat perché</h3>
+    <p>Un seul chat à la fois : il passe le rôle en touchant quelqu'un. Un perchoir allumé te protège cinq secondes, puis sa lanterne s'éteint. Le moins longtemps chat gagne.</p>
+    </div><div><h3>Balade</h3>
+    <p>Vingt-quatre bananes à cueillir, du sol aux passerelles. Personne ne te poursuit. Ton meilleur temps est gardé.</p>
+    </div></div>
+    <h3>Au clavier</h3>
+    <div class="touches">
+      <span><kbd>Z</kbd><kbd>↑</kbd> courir, grimper face à un tronc</span>
+      <span><kbd>Q</kbd><kbd>D</kbd> pas de côté avec la souris, tourner sans elle</span>
+      <span><kbd>S</kbd><kbd>↓</kbd> reculer, lâcher prise</span>
+      <span><kbd>←</kbd><kbd>→</kbd> ou la souris : tourner</span>
+      <span><kbd>Espace</kbd> ou clic : sauter ; maintenu, s'accrocher et se hisser</span>
+      <span><kbd>P</kbd><kbd>Échap</kbd> pause, <kbd>M</kbd> son</span>
+    </div>
+    <button class="grand" data-retour>Compris</button>
+  </div>
+</section>
+
+<section id="telephone" class="ecran voile">
+  <div class="panneau duo">
+    <div><h2>Relie ton téléphone</h2>
+      <p>Scanne ce code avec l'appareil photo, puis pose le téléphone debout, face à toi, à hauteur de poitrine.</p>
+      <p class="code">Code <b id="tel-code">·····</b></p>
+      <p id="tel-etat" class="etat" role="status">Ouverture de la liaison</p>
+      <button class="lien" data-retour>Retour</button></div>
+    <div id="tel-qr" class="qr" aria-label="Code à scanner"></div>
+  </div>
+</section>
+
+<section id="calibrage" class="ecran">
+  <div class="cal-texte"><p id="cal-etape" class="etape"></p><h2 id="cal-titre" aria-live="polite">Place-toi devant la caméra</h2><p id="cal-aide"></p><div class="barre"><i id="cal-barre"></i></div><div id="cal-pas" class="pastilles"></div>
+    <div class="boutons rang"><button class="second" id="cal-passer" hidden>Jouer tout de suite</button><button class="lien" id="cal-camera" hidden>Changer de caméra</button><button class="lien" data-retour>Retour</button></div></div>
+  <div class="cal-cam"><canvas id="cal-vue" width="640" height="480"></canvas><p id="cal-info" class="note"></p></div>
+</section>
+
+<section id="hud" class="ecran" aria-hidden="true">
+  <div id="h-haut"><div class="plaque" id="h-temps"><b id="h-gros">2:30</b></div><div class="plaque" id="h-etat"><b id="h-role"></b><small id="h-petit"></small></div></div>
+  <div id="h-bande"></div>
+  <div id="repere"><svg viewBox="0 0 40 40"><path d="M20 3 35 33 20 26 5 33z"/></svg><b id="rp-nom"></b></div>
+  <div id="h-buste"><i></i></div>
+  <div id="h-prise"><i></i></div>
+  <div id="mot"></div>
+  <div id="grand"></div>
+  <div id="lieu"><b id="l-nom"></b><p id="l-aide"></p></div>
+  <canvas id="pip" width="288" height="216"></canvas>
+  <p id="h-alerte"></p>
+</section>
+
+<section id="pause" class="ecran voile">
+  <div class="panneau">
+    <h2>Pause</h2>
+    <div class="boutons"><button class="grand" id="b-reprendre">Reprendre</button><button class="grand second" id="b-recommencer">Recommencer la partie</button>
+      <div class="rang"><button class="lien" id="b-son">Couper le son</button><button class="lien" id="b-musique">Couper la musique</button><button class="lien" data-accueil>Retour à l'accueil</button></div></div>
+    <fieldset class="choix"><legend>Image</legend>
+      <label><input type="radio" name="image" value="auto"><span>Automatique</span></label>
+      <label><input type="radio" name="image" value="legere"><span>Légère</span></label>
+      <label><input type="radio" name="image" value="basse"><span>Simple</span></label>
+      <label><input type="radio" name="image" value="moyenne"><span>Belle</span></label>
+      <label><input type="radio" name="image" value="haute"><span>Maximale</span></label>
+    </fieldset>
+    <p class="note" id="mesures"></p>
+  </div>
+</section>
+
+<section id="fin" class="ecran">
+  <div class="colonne">
+    <p class="etape" id="f-quand"></p>
+    <h2 class="gros" id="f-titre"></h2>
+    <p id="f-texte"></p>
+    <ol id="f-ordre" hidden></ol>
+    <div id="f-stats"></div>
+    <div class="boutons"><button class="grand" id="b-suite">Rejouer</button><button class="grand second" id="b-autre" hidden></button><div class="rang"><button class="lien" data-accueil>Retour à l'accueil</button></div></div>
+    <p class="note" id="f-bras"></p>
+  </div>
+</section>
+
+<section id="erreur" class="ecran voile">
+  <div class="panneau"><h2 id="e-titre"></h2><p id="e-texte"></p>
+    <div class="boutons"><button class="grand" id="e-encore">Réessayer</button><div class="rang"><button class="lien" data-accueil>Retour à l'accueil</button></div></div></div>
+</section>
+
+<nav id="coins" aria-label="Commandes">
+  <button id="b-pause" title="Pause (Échap)" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <button id="b-muet" title="Couper le son (M)" aria-label="Son"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="ondes" d="M16 9c1.5 1.5 1.5 4.5 0 6M18.5 6.5c3 3 3 8 0 11"/><path class="croix" d="m16 9 5 6M21 9l-5 6"/></svg></button>
+  <button id="b-plein" title="Plein écran" aria-label="Plein écran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</nav>
+<video id="video" playsinline muted aria-hidden="true"></video>
+<script src="vendor/peerjs.min.js" defer></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
