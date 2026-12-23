@@ -12,7 +12,7 @@ const FRAPPE = 1.15, PLEINE = 5.4;              // vitesse de la main, en longue
 export class Joueur {
   constructor(monde) { this.monde = monde; this.p = { x: 0, y: 0, z: 0 }; this.v = { x: 0, y: 0, z: 0 }; this.ev = []; this.mains = [0, 1].map(i => ({ i, cote: i ? 1 : -1, o: { x: 0, y: -1, z: 0 }, v: { x: 0, y: 0, z: 0 }, w: { x: 0, y: 0, z: 0 }, etat: 'libre', q: null, repos: 0, armee: false, tF: -9, ferme: 0 })); this.placer(0, 10, 0); }
   placer(x, z, cap, y = null) {
-    Object.assign(this.p, { x, z, y: (y ?? this.monde.sol(x, z)) + YEUX }); Object.assign(this.v, { x: 0, y: 0, z: 0 }); this.cap = cap; this.tangage = 0; this.yVue = this.p.y; this.sol = true; this.support = null; this.t = 0; this.tAir = 0; this.tLache = -9; this.lente = 0; this.gel = 0; this.parcouru = 0; this.hautMax = 0; this.sautMax = 0; this.y0 = this.p.y; this.ev.length = 0; this.liane = null; this.penche = 0; this.force = 1; this.epuise = false;
+    Object.assign(this.p, { x, z, y: (y ?? this.monde.sol(x, z)) + YEUX }); Object.assign(this.v, { x: 0, y: 0, z: 0 }); this.cap = cap; this.tangage = 0; this.yVue = this.p.y; this.sol = true; this.support = null; this.t = 0; this.tAir = 0; this.tLache = -9; this.lente = 0; this.gel = 0; this.parcouru = 0; this.hautMax = 0; this.sautMax = 0; this.y0 = this.p.y; this.ev.length = 0; this.liane = null; this.penche = 0; this.force = 1; this.epuise = this.sansPrise = false;
     for (const m of this.mains) { m.etat = 'libre'; m.q = null; m.armee = false; m.repos = 0; }
   }
   get f() { return { x: Math.sin(this.cap), z: -Math.cos(this.cap) }; }
@@ -52,7 +52,7 @@ export class Joueur {
       return;
     }
     const d = monde.appui(m.w.x, m.w.z, this.pieds, .35);
-    if (!this.epuise && m.repos <= 0 && o.y > -.06 && (m.v.y < 1.2 || (this.tAir > .1 && !this.accroche && o.y > .1))) {
+    if (!this.epuise && !this.sansPrise && m.repos <= 0 && o.y > -.06 && (m.v.y < 1.2 || (this.tAir > .1 && !this.accroche && o.y > .1))) {
       // la caméra ne donne pas la profondeur : le bras levé attrape ce qui se trouve tout le long, et un peu devant
       const q = monde.prise(m.w, .60) || monde.prise({ x: m.w.x + f.x * .42, y: m.w.y, z: m.w.z + f.z * .42 }, .55) || (o.y > .35 ? monde.prise({ x: m.w.x + f.x * .15, y: m.w.y - .55, z: m.w.z + f.z * .15 }, .55) : null);
       if (q && !(q.haut !== null && this.pieds > q.haut - .3) && q.y > d.y + .7) { m.etat = 'prise'; m.q = q; m.y0 = m.bas = o.y; m.pic = 0; m.pose = m.v.y < .5; m.tP = this.t; this.sol = false; this.dire('prise', { main: m.i, matiere: q.matiere }); return; }
@@ -82,7 +82,7 @@ export class Joueur {
   }
   /** Accroché à un tronc, une branche ou la roche : le corps monte quand les mains descendent. */
   tenir(dt, L, f) {
-    const { v, p } = this; let tire = 0, x = 0, z = 0, bas = 9; for (const m of L) { const w = -m.v.y; if (w > tire) tire = w; const q = m.q, debout = Math.hypot(q.nx, q.nz) > .5 && q.o?.genre !== 'branche'; x += (debout ? q.x + q.nx * .60 : q.x - f.x * .22) / L.length; z += (debout ? q.z + q.nz * .60 : q.z - f.z * .22) / L.length; bas = Math.min(bas, q.y + .95 - p.y); }
+    const { v, p } = this; let tire = 0, x = 0, z = 0, bas = 9; for (const m of L) { const w = -m.v.y; if (w > tire) tire = w; const q = m.q, debout = Math.hypot(q.nx, q.nz) > .5 && q.o?.genre !== 'branche'; x += (debout ? q.x + q.nx * .72 : q.x - f.x * .22) / L.length; z += (debout ? q.z + q.nz * .72 : q.z - f.z * .22) / L.length; bas = Math.min(bas, q.y + .95 - p.y); }
     const but = bas > 0 ? Math.min(6.2, tire * BRAS * 1.12) : Math.min(0, bas * 6), pend = Math.max(...L.map(m => m.q.y)) + EPAULE - BRAS * .98 - p.y; v.y = vers(v.y, pend > 0 ? Math.max(but, pend * 7) : but, 34, dt); let dx = (x - p.x) * 7, dz = (z - p.z) * 7; const d = Math.hypot(dx, dz); if (d > 4) { dx *= 4 / d; dz *= 4 / d; } v.x = vers(v.x, dx, 14, dt); v.z = vers(v.z, dz, 14, dt); p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt; this.tAir = 0; this.y0 = p.y;
   }
   /** Suspendu à une liane : un pendule, qu'on allonge ou raccourcit à la force des bras. */
@@ -108,7 +108,7 @@ export class Joueur {
   }
   /** Le regard se lève quand on grimpe et se baisse quand on tombe ; à la souris, c'est le joueur qui choisit. */
   regard(dt, E, tenues) {
-    if (E.souris) { this.tangage = borne(this.tangage + (E.tangage || 0), -1.35, 1.35); return; } const hautes = this.mains.filter(m => m.o.y > .25).length, vide = this.sol ? doux(.8, 3, this.pieds - this.monde.sol(this.p.x + this.f.x * 2.6, this.p.z + this.f.z * 2.6)) : 0; let but = -.05 - vide * .17; if (this.liane) but = .02; else if (tenues.length) but = .30; else if (hautes === 2) but = .26; else if (!this.sol && this.v.y < -3) but = -.05 - borne((-this.v.y - 3) / 6) * .38; this.tangage = vers(this.tangage, but, 3.2, dt);
+    if (E.souris) { this.tangage = borne(this.tangage + (E.tangage || 0), -1.35, 1.35); return; } const hautes = this.mains.filter(m => m.o.y > .25).length, vide = this.sol ? doux(.8, 3, this.pieds - this.monde.sol(this.p.x + this.f.x * 2.6, this.p.z + this.f.z * 2.6)) : 0; let but = -.05 - vide * .17; if (this.liane) but = .02; else if (tenues.length) but = .46; else if (hautes === 2) but = .26; else if (!this.sol && this.v.y < -3) but = -.05 - borne((-this.v.y - 3) / 6) * .38; this.tangage = vers(this.tangage, but, 3.2, dt);
   }
 }
 /** Écart entre le regard et un point, en radians : négatif à gauche. */

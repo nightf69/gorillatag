@@ -5,7 +5,7 @@ const CADRE = { personne: ['Place-toi devant la caméra', 'Je dois te voir de la
 export const PAS = [
   { court: 'Cadrage' },
   { court: 'Droit', titre: 'Tiens-toi droit', aide: 'Bras le long du corps, sans bouger. C’est ta position de départ.', secours: 'Reste immobile une seconde.' },
-  { court: 'Courir', titre: 'Frappe le sol, une main après l’autre', aide: 'Monte la main devant toi, puis rabats-la d’un coup. Chaque coup te pousse en avant.', secours: 'Monte la main jusqu’à l’épaule, puis descends-la vite.', fois: 8 },
+  { court: 'Courir', titre: 'Frappe le sol, une main après l’autre', aide: 'Monte la main devant toi, puis rabats-la d’un coup. Chaque coup te pousse en avant.', secours: 'Monte la main jusqu’à l’épaule, puis descends-la vite.', fois: 6 },
   { court: 'Sauter', titre: 'Frappe des deux mains ensemble', aide: 'Monte les deux mains, rabats-les en même temps : tu sautes.', secours: 'Les deux mains doivent descendre au même moment, d’un coup sec.', fois: 2 },
   { court: 'Tourner à droite', titre: 'Penche le buste à droite', aide: 'Plus tu te penches, plus ton gorille tourne vite.', secours: 'Penche les épaules : la tête seule ne compte pas.', dur: .7, lu: C => C.vire > .3 },
   { court: 'Tourner à gauche', titre: 'Penche le buste à gauche', aide: 'La même chose de l’autre côté.', secours: 'Penche les épaules : la tête seule ne compte pas.', dur: .7, lu: C => C.vire < -.3 },
