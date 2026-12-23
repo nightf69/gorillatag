@@ -6,7 +6,7 @@ Le terrain est un creux de forêt entouré de falaises : dix-neuf arbres où gri
 
 ## Jouer
 
-1. Ouvre https://nightf69.github.io/gorillatag/ dans Chrome ou Edge, sur un PC, branché à la télé si tu peux. (La page existe une fois GitHub Pages activé sur ce dépôt.)
+1. Ouvre https://nightf69.github.io/gorillatag/ dans Chrome ou Edge, sur un PC, branché à la télé si tu peux.
 2. Choisis le téléphone, et scanne le code affiché à l'écran. Tu peux aussi prendre la caméra du PC.
 3. Pose le téléphone debout, à hauteur de poitrine, à deux mètres environ. Il doit te voir de la tête aux hanches, bras ouverts, avec une lumière devant toi.
 4. Suis l'échauffement, un geste à la fois. Lève les deux bras pour en passer un, quand l'écran le propose.
@@ -51,7 +51,7 @@ Aucune vraie personne n'a encore joué avec la caméra. Les gestes ont été ré
 
 Sur ces films, 117 frappes sont comptées pour 134 battements de bras, et le gorille court à 6 mètres par seconde. Le jeu voit 9 sauts sur 11 et en invente 3. Les bras levés sont vus 9 fois sur 9, et le buste penché est lu du bon côté à chaque fois. À l'arbre, il monte de 2 à 4 mètres par seconde. Le saut est donc le geste le moins sûr.
 
-La liaison avec le téléphone a été testée entre deux fenêtres du même ordinateur, avec un corps calculé à la place de l'image : le code, la liaison, les six gestes de l'échauffement, une partie, puis les bras levés pour rejouer. Aucun vrai téléphone n'a servi.
+La liaison avec le téléphone a été testée sur le site en ligne, entre deux fenêtres du même ordinateur, avec un corps calculé à la place de l'image : le code, la liaison, les six gestes de l'échauffement, une partie, puis les bras levés pour rejouer. Aucun vrai téléphone n'a servi.
 
 La difficulté a été réglée avec un joueur simulé, au clavier. En contagion, sur douze parties commencées en souris, il tient de 18 à 150 secondes. S'il commence chat, tout le monde est attrapé en 40 à 96 secondes en facile et en normal ; en difficile, deux parties sur quatre vont au bout du temps. Un joueur immobile, en normal, est touché entre 5 et 66 secondes après le départ.
 
@@ -83,7 +83,7 @@ Il n'y a rien à compiler.
 python3 -m http.server 8000
 ```
 
-Puis ouvre http://localhost:8000. La caméra du téléphone exige une adresse en https : elle ne marche donc qu'une fois le jeu en ligne.
+Puis ouvre http://localhost:8000. La caméra du téléphone exige une adresse en https : elle ne marche donc que sur le site en ligne.
 
 ## Le code
 
