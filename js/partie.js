@@ -31,10 +31,13 @@ export class Partie {
 
   /** Le chat compte au pied du Vieux, les souris attendent autour. */
   placer() {
-    const { monde, r } = this, S = monde.sols, pris = [], vieux = monde.arbres[0], libre = (d0, d1, a0, large) => { let m = null, s = -1; for (let i = 0; i < 160; i++) { const q = S[Math.floor(r() * S.length)], d = dist2(q, vieux), a = Math.abs(Math.atan2(Math.sin(Math.atan2(q.z - vieux.z, q.x - vieux.x) - a0), Math.cos(Math.atan2(q.z - vieux.z, q.x - vieux.x) - a0))); if (d < d0 || d > d1 || a > large || monde.mouille(q.x, q.z)) continue; const e = Math.min(5, ...pris.map(p => dist2(p, q))) + r() * .5; if (e > s) { s = e; m = q; } } pris.push(m || S[0]); return m || S[0]; }, vers = (q, p) => Math.atan2(p.x - q.x, -(p.z - q.z)), centre = this.mode === 'contagion' && this.role === 'chat';
-    // le joueur regarde toujours vers le Vieux, avec du champ devant lui
-    const m = centre ? libre(4.2, 7, 1.2, .5) : libre(12, 15.5, 1.35, .5); this.j.placer(m.x, m.z, vers(m, vieux)); this.depart = { x: m.x, z: m.z, cap: vers(m, vieux) };
-    this.singes.forEach((s, i) => { const q = i === 0 && !centre && this.mode !== 'balade' ? libre(4.2, 6.5, 1.35, .7) : libre(9, 18, 1.35 + (i % 2 ? 1 : -1) * 1.1, 1.5); s.placer(q, vers(q, i ? this.j.p : vieux)); });
+    const { monde, r } = this, vieux = monde.arbres[0], centre = this.mode === 'contagion' && this.role === 'chat', pris = [], vers = (q, p) => Math.atan2(p.x - q.x, -(p.z - q.z));
+    const S = monde.sols.filter(q => !monde.mouille(q.x, q.z)).map(q => ({ q, d: dist2(q, vieux), a: Math.atan2(q.z - vieux.z, q.x - vieux.x) }));
+    // toutes les places entre d0 et d1 du Vieux, autour de l'angle a0 ; on ouvre l'angle s'il n'y en a pas, et on garde la plus éloignée des autres
+    const place = (d0, d1, a0, large, ecart) => { for (let k = 0; k < 12; k++) { let m = null, s = -1; for (const { q, d, a } of S) { if (d < d0 - k * .5 || d > d1 + k * .5 || Math.abs(Math.atan2(Math.sin(a - a0), Math.cos(a - a0))) > large + k * .3) continue; const l = Math.min(ecart, ...pris.map(p => dist2(p, q))), e = l + r() * 1.5; if (l >= Math.min(ecart, 2.5) && e > s) { s = e; m = q; } } if (m) { pris.push(m); return m; } } return monde.sols[0]; };
+    // le joueur regarde toujours vers le Vieux, avec du champ devant lui ; le chat compte de l'autre côté du tronc
+    const m = centre ? place(4.2, 7, 1.2, .5, 0) : place(12, 15.5, 1.35, .5, 0); this.j.placer(m.x, m.z, vers(m, vieux)); this.depart = { x: m.x, z: m.z, cap: vers(m, vieux) };
+    this.singes.forEach((s, i) => { const chat = i === 0 && !centre && this.mode !== 'balade', q = chat ? place(4.2, 7.5, 1.35 + Math.PI, 1, 0) : place(9, 18, 1.35 + (i % 2 ? 1 : -1) * 1.1, 1.5, 6); s.placer(q, vers(q, i ? this.j.p : vieux)); });
   }
   /** Vingt-quatre bananes, du sol jusqu'aux passerelles, toujours au-dessus d'un endroit où l'on peut se tenir. */
   semer() {

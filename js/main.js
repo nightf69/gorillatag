@@ -88,7 +88,7 @@ function bruits() {
   for (const s of P.singes) { const n = Math.floor(s.dist / .95); if (dernierPas.get(s) === n) continue; dernierPas.set(s, n); if (s.allure !== 'course') continue; const dx = s.p.x - J.p.x, dz = s.p.z - J.p.z, d = Math.hypot(dx, s.p.y - J.p.y, dz); if (d < 14) son.pas(d, (dx * Math.cos(J.cap) + dz * Math.sin(J.cap)) / Math.max(1, d)); }
 }
 let al = '', alT = 0; function alerte(m, d = 5000) { $('h-alerte').textContent = al = fr(m); clearTimeout(alT); alT = setTimeout(() => { if (al) $('h-alerte').textContent = al = ''; }, d); }
-const mot = $('mot'), grand = $('grand'), poser = (el, t, s) => { el.textContent = fr(t); if (s) { const x = document.createElement('small'); x.textContent = fr(s); el.append(x); } relancer(el); }, dire = (t, d = 1.5, s = '', cl = '') => { grand.className = cl; grand.style.setProperty('--d', d + 's'); poser(grand, t, s); }, lancerMot = (t, s = '') => poser(mot, t, s);
+const mot = $('mot'), grand = $('grand'), poser = (el, t, s) => { el.textContent = fr(t); if (s) { const x = document.createElement('small'); x.textContent = fr(s); el.append(x); } relancer(el); }, dire = (t, d = 1.5, s = '', cl = '') => { if (isNaN(t)) $('lieu').classList.remove('va'); grand.className = cl; grand.style.setProperty('--d', d + 's'); poser(grand, t, s); }, lancerMot = (t, s = '') => poser(mot, t, s);
 let lieuT = 0; function lieu(nom, aide = '', d = 6500) { $('l-nom').textContent = fr(nom); $('l-aide').textContent = fr(aide); $('lieu').classList.add('va'); clearTimeout(lieuT); lieuT = setTimeout(() => $('lieu').classList.remove('va'), d); }
 
 /** Ce que font les mains et le corps du joueur. */
