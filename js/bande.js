@@ -34,7 +34,7 @@ export class Singe {
   route(T, b) { const l = []; let i = b.i; while (T.par[i]) { l.push(T.par[i]); i = T.par[i].a.i; if (l.length > 200) break; } this.chemin = l.reverse(); this.direct = null; }
   chasser(E) {
     const T = this.monde.temps(this.noeud, this.vmax(E)); let m = null, s = 1e9;
-    for (const q of E.souris) { if (q.abri || q.gel > 0 || E.protege?.(q)) continue; const e = T.t[(q.pendu ? this.accrocher(q.p) : q.ou).i] + (q.moi ? this.N.moi : 0) + (q === this.cible ? -.9 : 0) - (q.pendu ? 1.5 : 0) + (E.pris?.get(q) || 0) * .8; if (e < s) { s = e; m = q; } } this.cible = m; this.flane = false;
+    for (const q of E.souris) { if (q.abri || q.gel > 0 || E.protege?.(q)) continue; const e = T.t[(q.pendu ? this.accrocher(q.p) : q.ou).i] + (q.humain ? this.N.moi : 0) + (q === this.cible ? -.9 : 0) - (q.pendu ? 1.5 : 0) + (E.pris?.get(q) || 0) * .8; if (e < s) { s = e; m = q; } } this.cible = m; this.flane = false;
     if (!m) { if (!this.chemin.length) this.flaner(T); return; } const d = Math.hypot(m.p.x - this.p.x, m.p.z - this.p.z), bas = this.noeud.sorte === 'sol' && (m.pendu || Math.abs(m.p.y - this.p.y) < 1.5); // agrippé à un mur, le joueur est attendu en bas
     if (bas && d < 8 && this.monde.degage(this.p, m.p, .45)) { this.direct = m; this.chemin = []; return; } this.route(T, m.pendu ? this.accrocher(m.p) : m.ou); if (!this.chemin.length && (d < 3 || bas)) this.direct = m;
   }

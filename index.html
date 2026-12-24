@@ -45,6 +45,7 @@
     <div class="boutons">
       <button class="grand" id="b-tel">Jouer avec le téléphone</button>
       <button class="grand second" id="b-pc">Jouer avec la caméra du PC</button>
+      <button class="grand second" id="b-multi">Jouer à plusieurs</button>
       <div class="rang"><button class="lien" id="b-clavier">Jouer au clavier</button><button class="lien" id="b-regles">Comment on joue</button></div>
     </div>
     <p class="note alarme" id="carte" hidden>Ton navigateur calcule la 3D sans la carte graphique, le jeu va ramer. Dans Chrome ou Edge : Paramètres, Système, active « accélération graphique », puis relance le navigateur.</p>
@@ -77,6 +78,59 @@
   </div>
 </section>
 
+<section id="salon" class="ecran voile">
+  <div class="panneau" id="s-entree">
+    <h2>Jouer à plusieurs</h2>
+    <p>De deux à huit gorilles, chacun sur son PC. L'un ouvre un salon, les autres entrent avec son code.</p>
+    <label class="champ">Ton nom<input id="s-nom" type="text" maxlength="12" autocomplete="nickname" spellcheck="false" placeholder="Mambo"></label>
+    <div class="portes">
+      <button class="grand" id="s-ouvrir">Ouvrir un salon</button>
+      <form id="s-rejoindre"><label class="champ">Code reçu<input id="s-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" size="6"></label><button class="second" id="s-entrer">Entrer</button></form>
+    </div>
+    <p id="s-etat" class="etat" role="status"></p>
+    <button class="lien" data-retour>Retour</button>
+  </div>
+  <div class="panneau" id="s-dedans" hidden>
+    <div class="s-tete"><p class="code">Salon <b id="s-lecode"></b></p><button class="lien" id="s-copier">Copier le lien</button><input id="s-lien" type="text" readonly hidden aria-label="Lien du salon"></div>
+    <div class="s-corps">
+      <div><p class="note" id="s-compte"></p><ol id="s-places"></ol></div>
+      <div class="s-choix">
+        <fieldset class="choix"><legend>Tu joues avec</legend>
+          <label><input type="radio" name="s-moyen" value="clavier" checked><span>Clavier</span></label>
+          <label><input type="radio" name="s-moyen" value="telephone"><span>Téléphone</span></label>
+          <label><input type="radio" name="s-moyen" value="pc"><span>Caméra du PC</span></label>
+        </fieldset>
+        <div id="s-reglages">
+          <fieldset class="choix"><legend>Jeu</legend>
+            <label><input type="radio" name="s-mode" value="contagion" checked><span>Contagion</span></label>
+            <label><input type="radio" name="s-mode" value="perche"><span>Chat perché</span></label>
+            <label><input type="radio" name="s-mode" value="balade"><span>Balade</span></label>
+          </fieldset>
+          <fieldset class="choix"><legend>Taille de la bande</legend>
+            <label><input type="radio" name="s-taille" value="2"><span>2</span></label><label><input type="radio" name="s-taille" value="3"><span>3</span></label><label><input type="radio" name="s-taille" value="4"><span>4</span></label><label><input type="radio" name="s-taille" value="5"><span>5</span></label><label><input type="radio" name="s-taille" value="6"><span>6</span></label><label><input type="radio" name="s-taille" value="7" checked><span>7</span></label><label><input type="radio" name="s-taille" value="8"><span>8</span></label>
+          </fieldset>
+          <fieldset class="choix"><legend>Places vides</legend>
+            <label><input type="radio" name="s-vides" value="ordi" checked><span>L'ordinateur joue</span></label>
+            <label><input type="radio" name="s-vides" value="rien"><span>Personne</span></label>
+          </fieldset>
+          <fieldset class="choix" id="s-c-premier"><legend>Premier chat</legend>
+            <label><input type="radio" name="s-premier" value="joueur" checked><span>Un joueur</span></label>
+            <label><input type="radio" name="s-premier" value="ordi"><span>L'ordinateur</span></label>
+          </fieldset>
+          <fieldset class="choix" id="s-c-niveau"><legend>Niveau de l'ordinateur</legend>
+            <label><input type="radio" name="s-niveau" value="facile"><span>Facile</span></label>
+            <label><input type="radio" name="s-niveau" value="normal" checked><span>Normal</span></label>
+            <label><input type="radio" name="s-niveau" value="difficile"><span>Difficile</span></label>
+          </fieldset>
+        </div>
+        <p id="s-resume" hidden></p>
+      </div>
+    </div>
+    <p id="s-info" class="note" role="status"></p>
+    <div class="rang"><button class="grand" id="s-lancer">Lancer la partie</button><button class="lien" id="s-regles">Comment on joue</button><button class="lien" data-accueil>Quitter le salon</button></div>
+  </div>
+</section>
+
 <section id="telephone" class="ecran voile">
   <div class="panneau duo">
     <div><h2>Relie ton téléphone</h2>
@@ -97,6 +151,7 @@
 <section id="hud" class="ecran" aria-hidden="true">
   <div id="h-haut"><div class="plaque" id="h-temps"><b id="h-gros">2:30</b></div><div class="plaque" id="h-etat"><b id="h-role"></b><small id="h-petit"></small></div></div>
   <div id="h-bande"></div>
+  <div id="noms"></div>
   <div id="repere"><svg viewBox="0 0 40 40"><path d="M20 3 35 33 20 26 5 33z"/></svg><b id="rp-nom"></b></div>
   <div id="h-buste"><i></i></div>
   <div id="h-prise"><i></i></div>
@@ -109,7 +164,8 @@
 
 <section id="pause" class="ecran voile">
   <div class="panneau">
-    <h2>Pause</h2>
+    <h2 id="p-titre">Pause</h2>
+    <p id="p-note" hidden>Ton gorille reste sur place. Les autres jouent toujours, et le chat peut te trouver.</p>
     <div class="boutons"><button class="grand" id="b-reprendre">Reprendre</button><button class="grand second" id="b-recommencer">Recommencer la partie</button>
       <div class="rang"><button class="lien" id="b-son">Couper le son</button><button class="lien" id="b-musique">Couper la musique</button><button class="lien" data-accueil>Retour à l'accueil</button></div></div>
     <fieldset class="choix"><legend>Image</legend>

@@ -2,7 +2,7 @@
 
 Un jeu de chat en 3D, dans le navigateur, vu par les yeux d'un gorille. Une caméra te filme et tes bras deviennent les siens : tu frappes le sol pour courir, tu tires sur les branches pour grimper, tu touches les autres de la main. L'idée vient de Gorilla Tag, qui se joue avec un casque VR. Ici, un téléphone suffit.
 
-Le terrain est un creux de forêt entouré de falaises : dix-neuf arbres où grimper, des passerelles, des lianes, une rivière. Six autres gorilles jouent avec toi, tous menés par l'ordinateur.
+Le terrain est un creux de forêt entouré de falaises : dix-neuf arbres où grimper, des passerelles, des lianes, une rivière. Six autres gorilles jouent avec toi. Seul, c'est l'ordinateur qui les mène. À plusieurs, chaque joueur prend la place d'un gorille, jusqu'à huit.
 
 ## Jouer
 
@@ -12,6 +12,16 @@ Le terrain est un creux de forêt entouré de falaises : dix-neuf arbres où gri
 4. Suis l'échauffement, un geste à la fois. Lève les deux bras pour en passer un, quand l'écran le propose.
 
 Dégage la place autour de toi avant de commencer : les bras partent vite, et loin.
+
+## Jouer à plusieurs
+
+Il faut un PC par joueur. L'un clique sur « Jouer à plusieurs », ouvre un salon et donne le code de cinq caractères aux autres, ou leur envoie le lien. Chacun choisit dans le salon s'il joue au clavier, avec son téléphone ou avec la caméra de son PC.
+
+Celui qui a ouvert le salon règle la partie : le jeu, la taille de la bande (de deux à huit gorilles) et ce que deviennent les places vides. Soit l'ordinateur les tient, soit elles restent vides. Avec une bande de sept et quatre amis, il y a donc trois gorilles de l'ordinateur, ou aucun.
+
+Le premier chat est un joueur, et il change à chaque manche. On peut aussi laisser l'ordinateur commencer. En balade, les vingt-quatre bananes sont pour tout le monde et celui qui en cueille le plus gagne.
+
+Un joueur qui arrive en cours de partie attend la suivante dans le salon. S'il s'en va, l'ordinateur reprend son gorille là où il est. Si celui qui a ouvert le salon s'en va, la partie s'arrête pour tous : c'est son PC qui arbitre. Le menu pause n'arrête pas les autres.
 
 ## Les gestes
 
@@ -45,6 +55,8 @@ Z ou flèche haut pour courir, et pour grimper face à un tronc. La souris pour 
 
 L'image reste dans l'appareil qui filme. Avec le téléphone, seules les positions de treize points du corps partent vers le PC, en liaison directe. Le service public de PeerJS met les deux appareils en relation au départ. S'il ne répond pas, il reste la caméra du PC.
 
+À plusieurs, les autres PC reçoivent ton nom, la position de ton gorille et celle de ses mains. Aucune image. Les PC se parlent en direct, chacun avec celui qui a ouvert le salon. Si une box refuse la liaison directe, ces positions peuvent passer par le relais public de PeerJS.
+
 ## Ce qui a été essayé, et ce qui ne l'a pas été
 
 Aucune vraie personne n'a encore joué avec la caméra. Les gestes ont été réglés avec des personnages 3D filmés par une caméra virtuelle et lus par MediaPipe, sur 213 secondes de film. Un salon sombre ou des habits amples donneront de moins bons chiffres.
@@ -54,6 +66,8 @@ Sur ces films, 117 frappes sont comptées pour 134 battements de bras, et le gor
 La liaison avec le téléphone a été testée sur le site en ligne, entre deux fenêtres du même ordinateur, avec un corps calculé à la place de l'image : le code, la liaison, les six gestes de l'échauffement, une partie, puis les bras levés pour rejouer. Aucun vrai téléphone n'a servi.
 
 La difficulté a été réglée avec un joueur simulé, au clavier. En contagion, sur douze parties commencées en souris, il tient de 18 à 150 secondes. S'il commence chat, tout le monde est attrapé en 40 à 96 secondes en facile et en normal ; en difficile, deux parties sur quatre vont au bout du temps. Un joueur immobile, en normal, est touché entre 5 et 66 secondes après le départ.
+
+Le jeu à plusieurs a été essayé entre des navigateurs ouverts sur une même machine, de deux à huit joueurs, dans les trois jeux. Avec huit joueurs, le PC de l'hôte envoie environ 0,5 Mbit/s. Sur un réseau simulé, un gorille s'affiche 60 ms en retard sur un bon wifi et 200 ms sur une mauvaise liaison (90 à 170 ms de trajet, 8 % de pertes), soit un peu plus d'un mètre à la course. Il n'a pas été essayé entre deux maisons, ni à travers le relais.
 
 Le jeu n'a pas été mesuré sur une vraie carte graphique.
 
@@ -70,6 +84,8 @@ La vue à la première personne peut donner la nausée. Joue par courtes parties
 `?qualite=haute`, `moyenne`, `basse` ou `legere` fixe la qualité d'image.
 
 `?mode=perche&role=chat&niveau=difficile` prépare l'accueil. Les autres valeurs sont `contagion` et `balade`, `souris`, `facile` et `normal`.
+
+`?salon=ABCDE` ouvre la page sur l'entrée de ce salon. C'est ce que contient le lien d'invitation.
 
 `?graine=12` rejoue les mêmes places de départ.
 
@@ -91,7 +107,9 @@ Puis ouvre http://localhost:8000. La caméra du téléphone exige une adresse en
 
 `pose.js` ouvre la webcam, `corps.js` transforme les points du corps en mains, `echauffement.js` enchaîne les gestes du début, `lien.js` relie le téléphone. `clavier.js` remue les mêmes mains que la caméra, avec des touches.
 
-`outils/` ne sert pas au jeu. On y trouve le montage des sons, le banc d'essai des gestes (`outils/gestes/`, qui a besoin du dépôt f1 à côté de celui-ci) et `outils/version_clavier.py`, qui prépare une copie sans caméra pour les pages qui interdisent la webcam.
+À plusieurs, chaque PC calcule son propre gorille, et celui de l'hôte décide des touches, des lanternes et du temps. `multi.js` tient l'écran du salon et le déroulé d'une manche, `salon.js` les liaisons, `etat.js` les trente octets qui décrivent un gorille et le léger retard qui lisse ses mouvements, `ami.js` le gorille mené depuis un autre PC. Dans `partie.js`, `Partie` est celle de l'hôte et `Reflet` celle d'un invité.
+
+`outils/` ne sert pas au jeu. On y trouve le montage des sons, le banc d'essai des gestes (`outils/gestes/`, qui a besoin du dépôt f1 à côté de celui-ci) et `outils/version_clavier.py`, qui prépare une copie sans caméra ni salon pour les pages qui interdisent la webcam.
 
 ## Sources
 

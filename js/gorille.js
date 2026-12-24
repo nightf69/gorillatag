@@ -1,4 +1,4 @@
-// Les gorilles : six autour de soi, faits de quelques morceaux articulés, et les deux bras du joueur devant l'œil.
+// Les gorilles : ceux qu'on voit autour de soi, faits de quelques morceaux articulés, et les deux bras du joueur devant l'œil.
 import * as THREE from 'three';
 import { borne, mel, vers, ecart, doux, hasard } from './outils.js';
 import { V, matiere, AMB } from './rendu.js';
@@ -45,7 +45,7 @@ const tendre = (A, B, gros, avant, L = A.distanceTo(B)) => { a1.subVectors(A, B)
 const coude = (S, H, l1, l2, pole, sortie) => { a4.subVectors(H, S); let d = a4.length(); const e = Math.max(1, d / ((l1 + l2) * .995)); l1 *= e; l2 *= e; d = Math.max(d, Math.abs(l1 - l2) + .01); a4.normalize(); const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)); a5.copy(pole).addScaledVector(a4, -pole.dot(a4)).normalize(); return sortie.copy(S).addScaledVector(a4, x).addScaledVector(a5, h); };
 
 export class Gorilles {
-  constructor(R, monde, max = 6) {
+  constructor(R, monde, max = 7) {
     this.R = R; this.monde = monde; this.g = new THREE.Group(); R.scene.add(this.g); this.mat = pelage(); const G = this.G = morceaux(); this.lots = {}; for (const [n, k] of [['torse', 1], ['tete', 1], ['chat', 1], ['queue', 1], ['bras', 2], ['avant', 2], ['cuisse', 2], ['main', 2], ['pied', 2]]) this.lots[n] = new Lot(this.g, G[n], this.mat, max * k);
     // l'ombre au sol de chacun, une tache douce
     const p = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); this.taches = new THREE.InstancedMesh(p, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, vertexShader: 'varying vec2 u; void main() { u = uv - .5; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4( position, 1. ); }', fragmentShader: 'varying vec2 u; void main() { float d = length( u ) * 2.; gl_FragColor = vec4( .01, .03, .03, .62 * smoothstep( 1., .15, d ) ); }' }), max + 1); this.taches.frustumCulled = false; this.taches.renderOrder = 2; this.g.add(this.taches); this.c = {};
@@ -67,14 +67,16 @@ export class Gorilles {
     else if (al === 'grimpe') { taux = 26; B.h = .36; B.tp = .06; pt = .45; const q = s.dist * .8; for (const i of [0, 1]) { const u = (((q + i / 2) % 1) + 1) % 1, y = u < .7 ? mel(1.36, .55, u / .7) : mel(.55, 1.36, (u - .7) / .3); m[i] = [(i ? 1 : -1) * .26, y, .46 - (u > .7 ? .10 : 0)]; pieds[i] = [(i ? 1 : -1) * .20, mel(.0, .24, i ? u : 1 - u), .26]; } }
     else if (al === 'gel') { B.h = .30; B.tp = compte ? .20 : .12; if (compte) { m[0] = [-.09, .86, .30]; m[1] = [.09, .86, .30]; pt = -.25; } else { const w = Math.sin(A.ph * 9) * .05; m[0] = [-.22 + w, .98, .10]; m[1] = [.22 + w, .98, .10]; B.ro = Math.sin(A.ph * 7) * .16; } }
     else if (s.joie > 0) { taux = 34; B.h = .44; B.tp = -.02; pt = .15; for (const i of [0, 1]) { const w = Math.sin(A.ph * 21 + i * Math.PI); m[i] = [(i ? 1 : -1) * .13, .72, .30 + .13 * w]; } }
+    // une personne le mène : ses mains sont là où elle les met
+    if (s.mains && al !== 'gel' && !(partie.fini && s.joie > 0)) { taux = 40; if (al === 'pose') B.tp = mel(.50, .08, doux(.6, 1.2, Math.max(s.mains[0][1], s.mains[1][1]))); m[0] = s.mains[0]; m[1] = s.mains[1]; }
     for (const k of ['h', 'tp', 'ro']) A.b[k] = vers(A.b[k], B[k], 14, dt); const b = A.b;
     // le regard suit la proie, le chat ou le joueur
-    const rx = regard.p.x - s.p.x, rz = regard.p.z - s.p.z, dl = al === 'course' || al === 'gel' ? 0 : borne(ecart(s.cap, Math.atan2(rx, -rz)), -1, 1); A.b.ly = vers(A.b.ly, dl, 6, dt); A.b.lp = vers(A.b.lp, pt + borne((regard.p.y - s.p.y) / (Math.hypot(rx, rz) + 1), -.5, .6) * (al === 'gel' ? 0 : 1), 6, dt);
+    const rx = regard.p.x - s.p.x, rz = regard.p.z - s.p.z, dl = s.humain || al === 'course' || al === 'gel' ? 0 : borne(ecart(s.cap, Math.atan2(rx, -rz)), -1, 1); A.b.ly = vers(A.b.ly, dl, 6, dt); A.b.lp = vers(A.b.lp, s.humain && al !== 'gel' ? borne(s.tangage, -.6, .7) : pt + borne((regard.p.y - s.p.y) / (Math.hypot(rx, rz) + 1), -.5, .6) * (al === 'gel' ? 0 : 1), 6, dt);
     const base = new THREE.Matrix4().makeRotationFromEuler(EU.set(-b.tp, -s.cap, b.ro, 'YXZ')).setPosition(P(0, b.h, -.14, a3)), col = c; L.torse.poser(base, col, A.chat); const cou = a3.set(0, .575, -.03).applyMatrix4(base); m4.makeRotationFromEuler(EU.set(borne(b.lp, -.6, .8), -s.cap - b.ly, b.ro * .5, 'YXZ')).setPosition(cou); L.tete.poser(m4, col, A.chat); if (A.chat > .03) { m4.scale(a4.setScalar(A.chat)); L.chat.poser(m4, col, A.chat); m4.makeRotationFromEuler(EU.set(-b.tp * .3, -s.cap + Math.sin(A.ph * 4) * .25, Math.sin(A.ph * 5) * .15, 'YXZ')).setPosition(P(0, b.h + .06, -.14, a5)).scale(a4.setScalar(A.chat)); L.queue.poser(m4, col, A.chat); }
     const av = AV.set(sc, 0, -cc), S = this._S ||= V(), H = this._H ||= V(), E = this._E ||= V(), F = this._F ||= V(), po = this._po ||= V(), sol = !['saut', 'grimpe'].includes(al);
     for (const i of [0, 1]) { const w = A.m[i], cote = i ? 1 : -1, k = 1 - Math.exp(-taux * dt); w.x += (m[i][0] - w.x) * k; w.y += (m[i][1] - w.y) * k; w.z += (m[i][2] - w.z) * k; P(w.x, w.y, w.z, H); if (sol && w.y < .3 && !s.support) H.y += (M.sol(H.x, H.z) - M.sol(s.p.x, s.p.z)) * (1 - w.y / .3); H.y += .15; S.set(cote * .33, .47, .0).applyMatrix4(base);
       po.set(cc * cote * .9 - sc * .5, -.15 + (al === 'grimpe' ? -.7 : .1), sc * cote * .9 + cc * .5); coude(S, H, .40, .40, po, E); L.bras.poser(tendre(S, E, 1, av), col, A.chat); L.avant.poser(tendre(E, H, 1, av), col, A.chat);
-      const doigts = al === 'grimpe' || compte || s.joie > 0 && al === 'pose' || al === 'gel' ? F.set(H.x, H.y + 1, H.z).addScaledVector(av, .15) : F.copy(H).addScaledVector(av, w.y < .2 ? .75 : .4).setY(H.y - .9); L.main.poser(tendre(H, doigts, 1, av, 1), col, A.chat);
+      const doigts = al === 'grimpe' || s.mains && w.y > .9 || compte || s.joie > 0 && al === 'pose' || al === 'gel' ? F.set(H.x, H.y + 1, H.z).addScaledVector(av, .15) : F.copy(H).addScaledVector(av, w.y < .2 ? .75 : .4).setY(H.y - .9); L.main.poser(tendre(H, doigts, 1, av, 1), col, A.chat);
       P(pieds[i][0], pieds[i][1], pieds[i][2], F); if (sol && !s.support) F.y += M.sol(F.x, F.z) - M.sol(s.p.x, s.p.z); S.set(cote * .15, .05, .02).applyMatrix4(base); E.copy(F); E.y += .05; L.cuisse.poser(tendre(S, E, 1, av), col, A.chat); L.pied.poser(m4.makeRotationY(-s.cap - cote * .3).setPosition(F), col, A.chat); }
   }
 }
@@ -83,8 +85,10 @@ const EU = new THREE.Euler(), AV = V();
 /** Les bras du joueur. Chaque main a une position, une orientation, et des doigts qui se ferment. */
 export class Bras {
   constructor(R, G, mat) {
-    this.g = new THREE.Group(); R.scene.add(this.g); this.lots = { bras: new Lot(this.g, G.bras, mat, 2), avant: new Lot(this.g, G.avant, mat, 2), paume: new Lot(this.g, G.paume, mat, 2), phalange: new Lot(this.g, G.phalange, mat, 20) }; this.m = [0, 1].map(i => ({ i, cote: i ? 1 : -1, p: V(), q: new THREE.Quaternion(), ferme: .3, plante: null, vu: false })); this.chat = 0; this.voir = true;
+    this.g = new THREE.Group(); R.scene.add(this.g); this.lots = { bras: new Lot(this.g, G.bras, mat, 2), avant: new Lot(this.g, G.avant, mat, 2), paume: new Lot(this.g, G.paume, mat, 2), phalange: new Lot(this.g, G.phalange, mat, 20) }; this.m = [0, 1].map(i => ({ i, cote: i ? 1 : -1, p: V(), q: new THREE.Quaternion(), ferme: .3, plante: null, vu: false })); this.chat = 0; this.voir = true; this.poil = MOI;
   }
+  /** À plusieurs, tes bras prennent la couleur de ton gorille. */
+  teindre(h) { this.poil = h ? T(h) : MOI; }
   /** j : le joueur ; oeil : position de la caméra ; chat : vrai si le joueur est chat. */
   maj(dt, j, oeil, chat) {
     this.g.visible = this.voir; if (!this.voir) return; this.chat = vers(this.chat, chat ? 1 : 0, 6, dt); const L = this.lots, s = Math.sin(j.cap), c = Math.cos(j.cap), f = this._f ||= V(), r = this._r ||= V(), n = this._n ||= V(), d = this._d ||= V(), S = this._S ||= V(), E = this._E ||= V(), W = this._W ||= V(), po = this._po ||= V(), A = this._A ||= V(), B = this._B ||= V(), Q = this._Q ||= new THREE.Quaternion(); f.set(s, 0, -c); r.set(c, 0, s);
@@ -96,12 +100,12 @@ export class Bras {
       // repère de la main : y du poignet vers l'arrière, x face à la paume
       d.normalize(); n.addScaledVector(d, -n.dot(d)).normalize(); a1.copy(d).negate(); a2.copy(n); a3.crossVectors(a2, a1).normalize(); Q.setFromRotationMatrix(m4.makeBasis(a2, a1, a3)); if (!h.vu) { h.vu = true; h.p.copy(W); h.q.copy(Q); } const k = 1 - Math.exp(-dt * vite); if (h.p.distanceTo(W) > 2.2) h.p.copy(W); h.p.addScaledVector(V1.set(j.v.x, j.v.y, j.v.z), m.etat === 'libre' ? dt : 0); h.p.lerp(W, m.etat === 'libre' ? 1 - Math.exp(-dt * 45) : k); h.q.slerp(Q, 1 - Math.exp(-dt * 24)); h.ferme = vers(h.ferme, ferme, 22, dt);
       // du poignet à l'épaule
-      const base = m4.compose(h.p, h.q, GROS); L.paume.poser(base, MOI, this.chat); S.copy(oeil).addScaledVector(r, .27 * h.cote).addScaledVector(f, -.10); S.y -= .34; po.set(0, -.8, 0).addScaledVector(r, h.cote * .75).addScaledVector(f, -.15); const poignet = A.set(0, .03, 0).applyMatrix4(base); coude(S, poignet, .50, .54, po, E); const M0 = this._M0 ||= new THREE.Matrix4(); M0.compose(h.p, h.q, GROS); L.bras.poser(tendre(S, E, .92, f), MOI, this.chat); L.avant.poser(tendre(E, poignet, .84, f), MOI, this.chat);
+      const base = m4.compose(h.p, h.q, GROS); L.paume.poser(base, this.poil, this.chat); S.copy(oeil).addScaledVector(r, .27 * h.cote).addScaledVector(f, -.10); S.y -= .34; po.set(0, -.8, 0).addScaledVector(r, h.cote * .75).addScaledVector(f, -.15); const poignet = A.set(0, .03, 0).applyMatrix4(base); coude(S, poignet, .50, .54, po, E); const M0 = this._M0 ||= new THREE.Matrix4(); M0.compose(h.p, h.q, GROS); L.bras.poser(tendre(S, E, .92, f), this.poil, this.chat); L.avant.poser(tendre(E, poignet, .84, f), this.poil, this.chat);
       // quatre doigts et un pouce, deux phalanges chacun : x vers la paume, z en travers
       for (let i = 0; i < 5; i++) { const pouce = i === 4, tr = pouce ? h.cote * -.078 : (-.060 + i * .040), l1 = pouce ? .085 : .100 - Math.abs(i - 1.4) * .008, l2 = l1 * .82, g0 = pouce ? .035 : .0385, e = h.ferme * (pouce ? .7 : 1) + i * .015; A.set(pouce ? .012 : 0, pouce ? -.055 : -.168, tr); q1.setFromEuler(EU.set(pouce ? h.cote * -.85 : (i - 1.5) * .06, 0, e * .8, 'XYZ')); this.os(L, M0, A, q1, l1, g0); B.set(0, -l1, 0).applyQuaternion(q1).add(A); q1.multiply(Q2.setFromAxisAngle(Z, e * 1.05)); this.os(L, M0, B, q1, l2, g0 * .9); }
     }
     for (const k in L) L[k].finir();
   }
-  os(L, M0, p, q, l, g) { L.phalange.poser(M1.compose(p, q, V1.set(g, l, g)).premultiply(M0), MOI, this.chat); }
+  os(L, M0, p, q, l, g) { L.phalange.poser(M1.compose(p, q, V1.set(g, l, g)).premultiply(M0), this.poil, this.chat); }
 }
 const GROS = V(1.32, 1.32, 1.32), V1 = V(), Z = V(0, 0, 1), Q2 = new THREE.Quaternion(), M1 = new THREE.Matrix4();
