@@ -5,6 +5,7 @@ import { YEUX } from './monde.js';
 import { CARTES } from './cartes.js';
 import { Decor } from './decor.js';
 import { DecorBati } from './batis.js';
+import { DecorBackrooms } from './backrooms.js';
 import { Gorilles, Bras } from './gorille.js';
 import { Eclats } from './eclats.js';
 import { Joueur } from './joueur.js';
@@ -43,7 +44,7 @@ async function charger() {
 }
 /** Monte un terrain. Rien ne bouge tant que ce n'est pas fini. */
 async function batir(nom, pas) {
-  const c = CARTES[nom]; P = null; demo = true; piste = null; decor?.oter(); R.ambiance(c.ambiance); M = new c.Monde(); M.nom = nom; decor = new (M.bati ? DecorBati : Decor)(R, M, nom); await attendre(10); await decor.construire(pas); for (const o of [gorilles, vue, J]) if (o) o.monde = M;
+  const c = CARTES[nom]; P = null; demo = true; piste = null; decor?.oter(); R.ambiance(c.ambiance); M = new c.Monde(); M.nom = nom; decor = new (nom === 'backrooms' ? DecorBackrooms : M.bati ? DecorBati : Decor)(R, M, nom); await attendre(10); await decor.construire(pas); for (const o of [gorilles, vue, J]) if (o) o.monde = M;
 }
 let chantier = null, carteVoulue = 'combe';
 /** Passe sur un autre terrain, et rend la main quand il est prêt. Deux demandes à la suite ne gardent que la dernière. */
@@ -99,7 +100,7 @@ function reperer(q) {
 }
 let dernierPas = new Map();
 function bruits() {
-  const e = ou(), va = !enPause && (e === 'jeu' || e === 'fin' || e === 'calibrage'); son.ambiance(va ? { v: demo || vue.mode !== 'jeu' ? 0 : Math.hypot(J.v.x, J.v.y * .6, J.v.z), chute: -J.v.y, haut: J.pieds - M.sol(J.p.x, J.p.z), eau: M.ru(J.p.x, J.p.z), peur: e === 'jeu' ? peur : 0, foret: M.nature } : {}, va); if (!va || demo) return;
+  const e = ou(), va = !enPause && (e === 'jeu' || e === 'fin' || e === 'calibrage'); son.ambiance(va ? { v: demo || vue.mode !== 'jeu' ? 0 : Math.hypot(J.v.x, J.v.y * .6, J.v.z), chute: -J.v.y, haut: J.pieds - M.sol(J.p.x, J.p.z), eau: M.ru(J.p.x, J.p.z), peur: e === 'jeu' ? peur : 0, foret: M.nature, neon: !!M.interieur } : {}, va); if (!va || demo) return;
   for (const s of P.singes) { const n = Math.floor(s.dist / .95); if (dernierPas.get(s) === n) continue; dernierPas.set(s, n); if (s.allure !== 'course') continue; const dx = s.p.x - J.p.x, dz = s.p.z - J.p.z, d = Math.hypot(dx, s.p.y - J.p.y, dz); if (d < 14) son.pas(d, (dx * Math.cos(J.cap) + dz * Math.sin(J.cap)) / Math.max(1, d)); }
 }
 let al = '', alT = 0; function alerte(m, d = 5000) { $('h-alerte').textContent = al = fr(m); clearTimeout(alT); alT = setTimeout(() => { if (al) $('h-alerte').textContent = al = ''; }, d); }
@@ -175,7 +176,7 @@ function verdict(r) {
 const touches = {}, T = {}; let capture = false, clic = false;
 /** Les mains à cet instant : celles que lit la caméra, ou celles que le clavier remue. */
 function entrees(dt) {
-  if (P.fini) return REPOS; if (filme()) return { mains: C.mains, vire: C.vire }; const k = (...l) => l.some(c => touches[c]); T.avant = k('ArrowUp', 'KeyW', 'KeyZ'); T.arriere = k('ArrowDown', 'KeyS'); T.gauche = k('KeyA', 'KeyQ'); T.droite = k('KeyD'); T.tourneG = k('ArrowLeft'); T.tourneD = k('ArrowRight'); T.saut = k('Space') || clic; return KB.lire(dt, T, J, capture);
+  if (P.fini) return REPOS; if (filme()) return { mains: C.mains, vire: C.vire }; const k = (...l) => l.some(c => touches[c]); T.avant = k('ArrowUp', 'KeyW', 'KeyZ'); T.arriere = k('ArrowDown', 'KeyS'); T.gauche = k('KeyA', 'KeyQ'); T.droite = k('KeyD'); T.tourneG = k('ArrowLeft'); T.tourneD = k('ArrowRight'); T.saut = k('Space'); T.prend = clic || k('KeyE'); return KB.lire(dt, T, J, capture);
 }
 let vuAl = ''; function surveiller() {
   const vieux = performance.now() - dernierPoint; if (vieux > 600) C.calme(1 / 60); const m = vieux > 1500 ? (mode === 'telephone' ? 'Le téléphone n’envoie plus rien' : 'La caméra ne répond plus') : !C.vu ? 'Je ne te vois plus' : C.cadre === 'pres' ? 'Tu es trop près de la caméra' : C.cadre === 'tete' ? 'Ta tête sort de l’image' : ''; if (m !== vuAl) { vuAl = m; $('h-alerte').textContent = m; }
@@ -188,9 +189,9 @@ addEventListener('keydown', e => {
   if (s !== 'jeu' || filme()) return; touches[e.code] = true; if (/Arrow|Space|Key[WASDQZ]/.test(e.code)) e.preventDefault();
 });
 const relacher = () => { for (const k in touches) touches[k] = false; clic = false; }; addEventListener('keyup', e => { touches[e.code] = false; }); addEventListener('blur', relacher);
-// la souris, une fois prise par le jeu, tourne la tête ; son bouton saute et s'accroche
+// la souris, une fois prise par le jeu, tourne la tête ; son bouton tenu, les mains s'accrochent
 const saisir = () => { if (filme() || capture || !matchMedia('(pointer:fine)').matches) return; try { $('scene').requestPointerLock?.()?.catch?.(() => { }); } catch { } }, liberer = () => { if (capture) { voulu = true; document.exitPointerLock(); } }; let voulu = false;
-document.addEventListener('pointerlockchange', () => { const a = capture; capture = document.pointerLockElement === $('scene'); if (a && !capture && !voulu && ou() === 'jeu') pause(true); voulu = false; }); $('scene').addEventListener('pointerdown', e => { if (ou() !== 'jeu' || filme()) return; if (capture) clic = e.button === 0; else saisir(); }); addEventListener('pointerup', () => { clic = false; });
+document.addEventListener('pointerlockchange', () => { const a = capture; capture = document.pointerLockElement === $('scene'); if (a && !capture && !voulu && ou() === 'jeu') pause(true); voulu = false; }); $('scene').addEventListener('pointerdown', e => { if (ou() !== 'jeu' || filme()) return; clic = true; saisir(); }); $('scene').addEventListener('contextmenu', e => e.preventDefault()); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { clic = false; });
 addEventListener('mousemove', e => { if (capture && ou() === 'jeu' && Math.abs(e.movementX) < 400) { KB.dx += e.movementX; KB.dy += e.movementY; } });
 let souris = 0; addEventListener('pointermove', () => { if (capture) return; page.classList.add('souris'); clearTimeout(souris); souris = setTimeout(() => page.classList.remove('souris'), 2200); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && ou() === 'jeu') pause(true); if (son.c && !enPause) document.hidden ? son.c.suspend() : son.c.resume(); if (!document.hidden && filme() && ou() !== 'titre') veiller(); });
@@ -209,7 +210,7 @@ function nettoyer() { clearTimeout(tardif); multi.oter(); ralenti = 1; enPause =
 /** Lance la partie choisie. */
 function partir() {
   if (chantier || M.nom !== choix('carte')) return void terrain(choix('carte')).then(partir); nettoyer(); ech = null; demo = false; page.classList.toggle('filme', filme()); const m = choix('mode'); bras.teindre(null); P = new Partie({ monde: M, joueur: J, mode: m, role: choix('role'), niveau: choix('niveau'), graine: +(params.get('graine') || 0) || alea() }); bras.voir = true; hote?.dire('jeu'); veiller(); preparerTableau(); vue.aller('jeu'); vue.net = true; ecran('jeu'); saisir();
-  const comment = filme() ? 'Frappe le sol d’une main puis de l’autre pour courir. Au mur, tire des deux mains pour t’éjecter.' : 'Z pour courir, souris pour regarder, Espace pour sauter, s’accrocher, et t’éjecter d’un mur.';
+  const comment = filme() ? 'Frappe le sol d’une main puis de l’autre pour courir. Au mur, tire des deux mains pour t’éjecter.' : 'Z pour courir, souris pour regarder, Espace pour sauter. Garde le clic enfoncé pour t’accrocher, puis Espace pour t’éjecter.';
   if (m === 'balade') { son.musique('accueil'); son.sourd(false); lieu('Balade', `La flèche montre la banane la plus proche. ${comment}`); } else { son.musique('accueil'); son.sourd(true); lieu(m === 'perche' ? 'Chat perché' : 'Contagion', (P.moi.chat ? 'Tu comptes jusqu’à cinq, puis tu touches les autres de la main. ' : m === 'perche' ? 'Quand le chat arrive, monte sur un perchoir à la lanterne allumée. ' : 'Éloigne-toi du chat, prends de la hauteur. ') + comment, 5200); }
 }
 /** Lâche la caméra et le téléphone : retour au clavier. */
@@ -227,7 +228,7 @@ function auSalon() { nettoyer(); liberer(); son.c?.resume(); son.musique('accuei
 function jouerMulti(p) {
   nettoyer(); ech = null; demo = false; page.classList.toggle('filme', filme()); P = p; bras.teindre(P.moi.couleur); bras.voir = true; hote?.dire('jeu'); veiller(); poserTextes(); preparerTableau(); vue.aller('jeu'); vue.net = true; ecran('jeu'); saisir();
   if (!battement) try { battement = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 33)'], { type: 'text/javascript' }))); battement.onmessage = () => { if (document.hidden && multi.enPartie) pulser(performance.now(), false); }; } catch { } // un onglet caché n'a plus d'images : ce métronome prend le relais
-  const m = P.mode, comment = filme() ? '' : multi.hote ? 'Z pour courir, souris pour regarder, Espace pour sauter, s’accrocher, et t’éjecter d’un mur.' : 'Clique dans l’image pour regarder à la souris. Z pour courir, Espace pour sauter, s’accrocher, et t’éjecter d’un mur.'; son.musique('accueil'); son.sourd(m !== 'balade');
+  const m = P.mode, comment = filme() ? '' : `${multi.hote ? '' : 'Clique dans l’image pour regarder à la souris. '}Z pour courir, Espace pour sauter. Garde le clic enfoncé pour t’accrocher, puis Espace pour t’éjecter.`; son.musique('accueil'); son.sourd(m !== 'balade');
   lieu({ contagion: 'Contagion', perche: 'Chat perché', balade: 'Balade' }[m], (m === 'balade' ? 'Celui qui cueille le plus de bananes gagne. ' : P.moi.chat ? 'Tu comptes jusqu’à cinq, puis tu touches les autres de la main. ' : `${P.premier.nom} est chat. ${m === 'perche' ? 'Monte sur un perchoir à la lanterne allumée quand il arrive. ' : 'Prends de la hauteur. '}`) + comment, 6500);
 }
 const multi = new Multi({ son, memo, fr, alerte, monde: () => M, joueur: () => J, partie: () => P, graine: () => +(params.get('graine') || 0) || alea(), jouer: jouerMulti, salon: auSalon, auSalon: () => ou() === 'salon', terrain,
@@ -251,7 +252,7 @@ function jouerTel() {
   }); hote.ouvrir();
 }
 /** Un pied d'arbre dégagé, sans branche au-dessus, pour apprendre à grimper. Sans arbre, un mur avec du champ derrière soi. */
-function piedArbre() { const l = []; if (M.bati) { for (const o of M.blocs) if (o.y > 5 && o.bas < 0) for (let k = 0; k < 4; k++) for (let c = -.6; c < .7; c += .3) { const p = M.contre(o, k, .75, c * (k & 1 ? o.lx : o.lz)), n = { x: Math.cos(p.a), z: Math.sin(p.a) }, y = M.sol(p.x, p.z); if (M.mouille(p.x, p.z) || !M.degage(p, { x: p.x + n.x * 6, z: p.z + n.z * 6 }, .5) || M.appui(p.x, p.z, y + 5, .7).y > y + .3) continue; l.push({ x: p.x, z: p.z, cap: Math.atan2(-n.x, n.z), n: Math.hypot(p.x, p.z) }); } return l.sort((a, b) => a.n - b.n)[0]; }
+function piedArbre() { const l = []; if (M.bati) { for (const o of M.blocs) if (o.y > (M.interieur ? 4.5 : 5) && o.bas < 0) for (let k = 0; k < 4; k++) for (let c = -.6; c < .7; c += .3) { const p = M.contre(o, k, .75, c * (k & 1 ? o.lx : o.lz)), n = { x: Math.cos(p.a), z: Math.sin(p.a) }, y = M.sol(p.x, p.z); if (M.mouille(p.x, p.z) || M.interieur && M.plafond(p.x, p.z, y + 1) < 6 || !M.degage(p, { x: p.x + n.x * 6, z: p.z + n.z * 6 }, .5) || M.appui(p.x, p.z, y + 5, .7).y > y + .3) continue; l.push({ x: p.x, z: p.z, cap: Math.atan2(-n.x, n.z), n: Math.hypot(p.x, p.z) }); } return l.sort((a, b) => a.n - b.n)[0]; }
   for (const t of M.arbres) for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283, d = M.rTronc(t, t.y + 1) + .75, x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d, y = M.sol(x, z); if (M.mouille(x, z) || M.appui(x, z, y + 5, .7).y > y + .3) continue; l.push({ x, z, cap: Math.atan2(t.x - x, -(t.z - z)), n: Math.hypot(x, z) + Math.abs(y - M.sol(x + Math.cos(a), z + Math.sin(a))) * 20 }); } return l.sort((a, b) => a.n - b.n)[0]; }
 /** La plus longue ligne droite sans arbre ni eau, pour apprendre à courir. */
 function allee() { let m = null; for (const p of M.sols) for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, x = Math.sin(a), z = -Math.cos(a); let d = 0; while (d < 24 && !M.mouille(p.x + x * (d + 2), p.z + z * (d + 2)) && M.degage({ x: p.x + x * d, z: p.z + z * d }, { x: p.x + x * (d + 2), z: p.z + z * (d + 2) }, .7)) d += 2; if (!m || d > m.d) m = { x: p.x, z: p.z, cap: a, d }; if (d >= 24) return m; } return m; }

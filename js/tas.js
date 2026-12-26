@@ -7,7 +7,7 @@ const c0 = new THREE.Color();
 /** Couleur écrite comme sur le web, rendue en lumière linéaire. */
 export const T = h => { c0.set(h); return [c0.r, c0.g, c0.b]; };
 export const melC = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k], fois = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
-export const GRAIN = { terre: 0, ecorce: 1, planche: 2, roche: 3, feuille: 4, poil: 5, lisse: 6 };
+export const GRAIN = { terre: 0, ecorce: 1, planche: 2, roche: 3, feuille: 4, poil: 5, lisse: 6, papier: 7, dalle: 8, moquette: 9 };
 
 export class Tas {
   constructor() { this.p = []; this.n = []; this.c = []; this.g = []; }
@@ -45,7 +45,12 @@ export class Tas {
 /** Le gros grain : de petits carreaux de couleur collés à la surface, qui s'effacent au loin. Ils donnent l'échelle et la vitesse. */
 export const GLSL_GRAIN = `
 float hg( vec2 p ) { p = fract( p * vec2( .1031, .1030 ) ); p += dot( p, p.yx + 33.33 ); return fract( ( p.x + p.y ) * p.x ); }
-vec3 grain( vec3 c, vec3 g ) { vec2 D = g.z < .5 ? vec2( 9. ) : g.z < 1.5 ? vec2( 15., 3.4 ) : g.z < 2.5 ? vec2( 17., 2.4 ) : g.z < 3.5 ? vec2( 8. ) : g.z < 4.5 ? vec2( 11. ) : g.z < 5.5 ? vec2( 26., 9. ) : vec2( 0. );
+float net( vec2 p, float a, float b ) { vec2 w = fwidth( p ); return 1. - smoothstep( a, b, max( w.x, w.y ) ); }
+// papier peint : des bandes, et un losange creux une fois sur deux ; dalle : un quadrillage d'un mètre, piqué de trous ; moquette : des bouclettes
+vec3 papier( vec3 c, vec2 p ) { float r = abs( fract( p.x / .44 ) - .5 ), d; vec2 q = vec2( fract( p.x / .44 ), fract( p.y / .52 + .5 * step( .5, fract( p.x / .88 ) ) ) ) - .5; d = abs( q.x ) * 1.1 + abs( q.y ); return c * ( 1. - net( p, .03, .12 ) * ( .11 * step( .43, r ) + .15 * ( step( d, .22 ) - step( d, .13 ) ) ) + net( p * 30., .3, .9 ) * ( hg( floor( p * 30. ) ) - .5 ) * .09 ); }
+vec3 dalles( vec3 c, vec2 p ) { vec2 q = abs( fract( p + vec2( 0., .5 ) ) - .5 ); float l = max( q.x, q.y ), n = net( p, .02, .22 ); return c * ( 1. - n * .34 * smoothstep( .474, .484, l ) - .20 * net( p * 26., .3, .9 ) * step( .90, hg( floor( p * 26. ) ) ) * step( l, .46 ) ); }
+vec3 bouclettes( vec3 c, vec2 p ) { return c * ( 1. + net( p * 34., .35, 1. ) * ( hg( floor( p * 34. ) ) - .5 ) * .30 + net( p * 7., .35, 1. ) * ( hg( floor( p * 7. ) + 5. ) - .5 ) * .10 ); }
+vec3 grain( vec3 c, vec3 g ) { if ( g.z > 6.5 ) return g.z < 7.5 ? papier( c, g.xy ) : g.z < 8.5 ? dalles( c, g.xy ) : bouclettes( c, g.xy ); vec2 D = g.z < .5 ? vec2( 9. ) : g.z < 1.5 ? vec2( 15., 3.4 ) : g.z < 2.5 ? vec2( 17., 2.4 ) : g.z < 3.5 ? vec2( 8. ) : g.z < 4.5 ? vec2( 11. ) : g.z < 5.5 ? vec2( 26., 9. ) : vec2( 0. );
   if ( D.x < .5 ) return c; vec2 q = g.xy * D, w = fwidth( q ); float net = 1. - smoothstep( .30, .95, max( w.x, w.y ) ), n = hg( floor( q ) + 7. ), m = hg( floor( q * vec2( .25, .5 ) ) + 91. ); float f = ( n - .5 ) * .36 + ( m - .5 ) * .24; vec2 q3 = q * vec2( 3., 4. ), w3 = fwidth( q3 ); f += ( hg( floor( q3 ) + 31. ) - .5 ) * .26 * ( 1. - smoothstep( .25, .8, max( w3.x, w3.y ) ) ); // un grain plus fin, visible le nez dessus
   if ( g.z > .5 && g.z < 1.5 ) f -= step( .80, hg( vec2( floor( q.x ), floor( q.y * .22 ) ) + 13. ) ) * .34; // les fentes de l'écorce
   if ( g.z > 1.5 && g.z < 2.5 ) f -= step( .86, hg( vec2( floor( q.x ), 3. ) ) ) * .20; return c * ( 1. + f * net ); }`;
