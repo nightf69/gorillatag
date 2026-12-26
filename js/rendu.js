@@ -16,10 +16,10 @@ export const QUALITE = {
 export const ORDRE = ['legere', 'basse', 'moyenne', 'haute'];
 
 /** Fin d'après-midi dans une forêt humide : soleil bas et doré, ombres bleu-vert. */
-const SOIR = { azimut: .62, hauteur: .60, zen: [.10, .28, .40], mil: [.38, .62, .60], hor: [.84, .80, .56], halo: [1, .68, .30], soleil: [1, .80, .50], force: 6.2, ciel: [.42, .74, .78], sol: [.34, .30, .16], amb: 2.15, brume: .0165, expo: .92, halo2: 1.7 };
+const SOIR = { azimut: .62, hauteur: .60, zen: [.10, .28, .40], mil: [.38, .62, .60], hor: [.84, .80, .56], halo: [1, .68, .30], soleil: [1, .80, .50], force: 6.2, ciel: [.42, .74, .78], sol: [.34, .30, .16], amb: 2.15, brume: .0165, expo: .92, halo2: 1.7, fond: [.30, .46, .40], nuage: [1.12, 1.0, .80], disque: 1 };
 
 /** Réglages de lumière partagés par toutes les matières. */
-export const AMB = { uZen: { value: new THREE.Color() }, uMil: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uHalo: { value: new THREE.Color() }, uSol: { value: V(0, 1, 0) }, uBrume: { value: .001 }, uT: { value: 0 }, uOeil: { value: V() } };
+export const AMB = { uZen: { value: new THREE.Color() }, uMil: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uHalo: { value: new THREE.Color() }, uSol: { value: V(0, 1, 0) }, uBrume: { value: .001 }, uT: { value: 0 }, uOeil: { value: V() }, uFond: { value: new THREE.Color() }, uNuage: { value: new THREE.Color() }, uDisque: { value: 1 } };
 const U_CIEL = 'uniform vec3 uZen, uMil, uHor, uHalo, uSol;';
 export const GLSL_CIEL = `
 vec3 cielBase( vec3 d ) { float h = max( d.y, 0. ), s = max( dot( normalize( vec3( d.x, max( d.y, .0 ), d.z ) ), uSol ), 0. );
@@ -28,7 +28,7 @@ vec3 cielBase( vec3 d ) { float h = max( d.y, 0. ), s = max( dot( normalize( vec
 // La brume prend la couleur du ciel dans la direction regardée, plus verte vers le bas. Elle se mélange juste avant la courbe de lumière.
 THREE.ShaderChunk.fog_pars_vertex = '#ifdef USE_FOG\n varying vec3 vBr;\n#endif';
 THREE.ShaderChunk.fog_vertex = '#ifdef USE_FOG\n vBr = transpose( mat3( viewMatrix ) ) * mvPosition.xyz;\n#endif';
-THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG\n uniform float uBrume; varying vec3 vBr; ${U_CIEL}\n${GLSL_CIEL}\n vec3 teinteBrume( vec3 d ) { return cielBase( vec3( d.x, abs( d.y ) * .30, d.z ) ) * mix( vec3( .30, .46, .40 ), vec3( .82, .84, .74 ), smoothstep( -.25, .45, d.y + .35 * max( dot( d, uSol ), 0. ) ) ); }\n#endif`;
+THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG\n uniform float uBrume; uniform vec3 uFond; varying vec3 vBr; ${U_CIEL}\n${GLSL_CIEL}\n vec3 teinteBrume( vec3 d ) { return cielBase( vec3( d.x, abs( d.y ) * .30, d.z ) ) * mix( uFond, uFond + vec3( .52, .38, .34 ), smoothstep( -.25, .45, d.y + .35 * max( dot( d, uSol ), 0. ) ) ); }\n#endif`;
 THREE.ShaderChunk.fog_fragment = '';
 const BRUME = `#ifdef USE_FOG
  { float D = length( vBr ); vec3 d = vBr / max( D, 1e-3 ); float f = 1. - exp( -pow( D * uBrume, 1.35 ) ); gl_FragColor.rgb = mix( gl_FragColor.rgb, teinteBrume( d ), f * .94 ); }
@@ -53,23 +53,27 @@ export class Rendu {
     this.q = q; const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !!q.direct && !q.simple, alpha: false, stencil: false, powerPreference: 'high-performance' }); this.ech = 1; this.temps = 0; this.secousse = 0;
     r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = q.direct ? THREE.CustomToneMapping : THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false;
     this.scene = new THREE.Scene(); this.scene.fog = new THREE.FogExp2(0xffffff, .001); this.camera = new THREE.PerspectiveCamera(72, 16 / 9, .06, 420); this.fx = { vitesse: { value: 0 }, choc: { value: 0 }, expo: { value: SOIR.expo } };
-    const A = this.A = SOIR, S = AMB.uSol.value.set(Math.sin(A.azimut) * Math.cos(A.hauteur), Math.sin(A.hauteur), -Math.cos(A.azimut) * Math.cos(A.hauteur)).normalize(); for (const [k, v] of [['uZen', 'zen'], ['uMil', 'mil'], ['uHor', 'hor'], ['uHalo', 'halo']]) AMB[k].value.setRGB(...A[v]); AMB.uBrume.value = A.brume; r.toneMappingExposure = A.expo;
-    this.ciel(); this.lumieres(S);
+    this.A = SOIR; this.ciel(); this.lumieres(); this.ambiance();
+  }
+  /** La lumière d'un terrain : ce que A ne dit pas reste comme dans la combe. */
+  ambiance(A) {
+    A = this.A = { ...SOIR, ...A }; const S = AMB.uSol.value.set(Math.sin(A.azimut) * Math.cos(A.hauteur), Math.sin(A.hauteur), -Math.cos(A.azimut) * Math.cos(A.hauteur)).normalize(), l = this.soleil; for (const [k, v] of [['uZen', 'zen'], ['uMil', 'mil'], ['uHor', 'hor'], ['uHalo', 'halo'], ['uFond', 'fond'], ['uNuage', 'nuage']]) AMB[k].value.setRGB(...A[v]);
+    AMB.uBrume.value = A.brume; AMB.uDisque.value = A.disque; this.renderer.toneMappingExposure = this.fx.expo.value = A.expo; if (this.halo) this.halo.threshold = A.halo2; l.color.setRGB(...A.soleil); l.intensity = A.force; l.position.copy(S).multiplyScalar(95); l.position.y += 4; this.hemi.color.setRGB(...A.ciel); this.hemi.groundColor.setRGB(...A.sol); this.hemi.intensity = A.amb; this.ombrer();
   }
   ciel() {
     const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { ...AMB }, defines: { OCT: this.q.nuages },
       vertexShader: 'varying vec3 d; void main() { d = position; vec4 p = projectionMatrix * mat4( mat3( modelViewMatrix ) ) * vec4( position, 1. ); gl_Position = p.xyww; }',
-      fragmentShader: `uniform float uT; varying vec3 d; ${U_CIEL}\n${GLSL_CIEL}
+      fragmentShader: `uniform float uT, uDisque; uniform vec3 uNuage; varying vec3 d; ${U_CIEL}\n${GLSL_CIEL}
         float h2( vec2 p ) { p = fract( p * vec2( .1031, .1030 ) ); p += dot( p, p.yx + 33.33 ); return fract( ( p.x + p.y ) * p.x ); } float n2( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3. - 2. * f ); return mix( mix( h2( i ), h2( i + vec2( 1, 0 ) ), f.x ), mix( h2( i + vec2( 0, 1 ) ), h2( i + vec2( 1, 1 ) ), f.x ), f.y ); }
         float fb( vec2 p ) { float a = .5, s = 0.; for ( int i = 0; i < OCT; i++ ) { s += a * n2( p ); p = mat2( 1.6, 1.2, -1.2, 1.6 ) * p; a *= .5; } return s; }
         void main() { vec3 v = normalize( d ); vec3 c = cielBase( v ); float s = max( dot( v, uSol ), 0. );
-          if ( v.y > .02 ) { vec2 p = v.xz / ( v.y + .16 ) * 1.1 + vec2( uT * .006, 0. ); float n = fb( p + fb( p * .7 ) * 1.2 ), a = smoothstep( .44, .74, n ) * smoothstep( .02, .25, v.y ) * .75; c = mix( c, vec3( 1.12, 1.0, .80 ) + uHalo * pow( s, 6. ) * .8, a ); }
-          c += vec3( 1., .84, .60 ) * ( smoothstep( .9990, .9996, s ) * 14. + pow( s, 420. ) * 3. + pow( s, 60. ) * .5 ); gl_FragColor = vec4( c, 1. ); ${FIN} }` });
+          if ( v.y > .02 ) { vec2 p = v.xz / ( v.y + .16 ) * 1.1 + vec2( uT * .006, 0. ); float n = fb( p + fb( p * .7 ) * 1.2 ), a = smoothstep( .44, .74, n ) * smoothstep( .02, .25, v.y ) * .75; c = mix( c, uNuage + uHalo * pow( s, 6. ) * .8, a ); }
+          c += uDisque * vec3( 1., .84, .60 ) * ( smoothstep( .9990, .9996, s ) * 14. + pow( s, 420. ) * 3. + pow( s, 60. ) * .5 ); gl_FragColor = vec4( c, 1. ); ${FIN} }` });
     const o = this.dome = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 20), m); o.frustumCulled = false; o.renderOrder = 5; this.scene.add(o); // après le reste : seul le ciel visible est calculé
   }
   /** Le soleil ne bouge pas, la forêt non plus : son ombre est calculée une seule fois, pour toute la combe. */
-  lumieres(S) {
-    const A = this.A, l = this.soleil = new THREE.DirectionalLight(new THREE.Color(...A.soleil), A.force), c = l.shadow.camera; l.castShadow = true; l.shadow.mapSize.set(this.q.ombre, this.q.ombre); c.left = c.bottom = -46; c.right = c.top = 46; c.near = 1; c.far = 190; l.shadow.bias = -.0006; l.shadow.normalBias = .035; l.shadow.radius = this.q.ombre > 3000 ? 2.2 : 1.3; l.position.copy(S).multiplyScalar(95); l.position.y += 4; l.target.position.set(0, 4, 0); this.scene.add(l, l.target);
+  lumieres() {
+    const A = this.A, l = this.soleil = new THREE.DirectionalLight(new THREE.Color(...A.soleil), A.force), c = l.shadow.camera; l.castShadow = true; l.shadow.mapSize.set(this.q.ombre, this.q.ombre); c.left = c.bottom = -46; c.right = c.top = 46; c.near = 1; c.far = 190; l.shadow.bias = -.0006; l.shadow.normalBias = .035; l.shadow.radius = this.q.ombre > 3000 ? 2.2 : 1.3; l.target.position.set(0, 4, 0); this.scene.add(l, l.target);
     this.hemi = new THREE.HemisphereLight(new THREE.Color(...A.ciel), new THREE.Color(...A.sol), A.amb); this.scene.add(this.hemi); this.lampes = Array.from({ length: this.q.lampes }, () => { const p = new THREE.PointLight(0x6dffd0, 0, 9, 1.7); this.scene.add(p); return p; });
   }
   ombrer() { this.renderer.shadowMap.needsUpdate = true; }

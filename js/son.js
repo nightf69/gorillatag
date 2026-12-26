@@ -39,9 +39,9 @@ export class Son {
   couper(oui) { this.muet = oui; if (this.g) this.g.gain.setTargetAtTime(oui ? 0 : G.maitre, this.c.currentTime, .02); }
   couperMusique(oui) { this.sansMusique = oui; if (this.mus) this.mus.gain.setTargetAtTime(oui ? 0 : G.musique, this.c.currentTime, .05); }
   /** v : vitesse, chute : vitesse de chute, haut : hauteur sur le sol, eau : distance au ruisseau, peur : 0 à 1, le chat approche */
-  ambiance({ v = 0, chute = 0, haut = 0, eau = 99, peur = 0 } = {}, marche = true) {
+  ambiance({ v = 0, chute = 0, haut = 0, eau = 99, peur = 0, foret = true } = {}, marche = true) {
     if (!this.c) return; const t = this.c.currentTime; if (t - (this.ambT || 0) < .05) return; this.ambT = t; const va = marche ? 1 : 0, k = clamp(v / 8.5), p = (q, x, r = .09) => q.setTargetAtTime(x, t, r);
-    p(this.air.g.gain, va * k * k * .16); p(this.air.e.frequency, 380 + 700 * k); p(this.chute.g.gain, va * clamp((chute - 3) / 9) * .34); if (this.nappes.foret) p(this.nappes.foret.gain, va * .55, .3); if (this.nappes.vent) p(this.nappes.vent.gain, va * (.10 + .55 * clamp(haut / 10)), .3);
+    p(this.air.g.gain, va * k * k * .16); p(this.air.e.frequency, 380 + 700 * k); p(this.chute.g.gain, va * clamp((chute - 3) / 9) * .34); if (this.nappes.foret) p(this.nappes.foret.gain, foret ? va * .55 : 0, .3); if (this.nappes.vent) p(this.nappes.vent.gain, va * (.10 + .55 * clamp(haut / 10)), .3);
     if (!this.ru) { const s = this.c.createBufferSource(), e = this.c.createBiquadFilter(), g = this.c.createGain(); s.buffer = this.bruit; s.loop = true; s.playbackRate.value = .6; e.type = 'bandpass'; e.frequency.value = 900; e.Q.value = .5; g.gain.value = 0; s.connect(e).connect(g).connect(this.amb); s.start(); this.ru = g; } p(this.ru.gain, va * .10 * clamp(1 - eau / 11) ** 2, .2);
     if (peur > .05 && va && t > this.tCoeur) { const d = 1.0 - .58 * peur; this.tCoeur = t + d; if (this.ok()) { this.ton(t, .16, 62, 40, .20 + .42 * peur); this.ton(t + .16, .14, 54, 36, .14 + .30 * peur); } }
   }
@@ -51,11 +51,15 @@ export class Son {
   /** Une marimba de bois : la voix du jeu. */
   bois(t, f, vol = .2, d = .32) { this.ton(t, d, f, f, vol, 'sine', .5); this.ton(t, d * .3, f * 3.93, f * 3.93, vol * .34, 'sine', .3); }
 
-  frappe(mat, k, pan = 0) { if (!this.ok()) return; const t = this.T, v = .22 + .55 * k; if (mat === 'eau') { this.souffler(t, .30, 1500, 380, .34 * v + .06, 'bandpass', .8, .2); return; } if (mat === 'bois' || mat === 'ecorce') this.jouer('bois', v, rnd(.86, 1.05), .15, pan); else if (mat === 'roche') this.jouer('pierre', v * .8, rnd(.9, 1.1), .25, pan); else { this.jouer('terre', v, rnd(.78, 1.0), .05, pan); if (Math.random() < .6) this.jouer('feuille', v * .45, rnd(.9, 1.2), 0, pan); } this.ton(t, .11, 92, 48, .16 + .40 * k); }
-  prise(mat, pan = 0) { if (!this.ok()) return; if (mat === 'roche') this.jouer('pierre', .30, rnd(1.0, 1.2), .2, pan); else if (mat === 'liane') { this.jouer('feuille', .5, .8, .1, pan); this.ton(this.T, .18, 180, 120, .12, 'triangle', .2); } else { this.jouer('bois', .34, rnd(1.05, 1.25), .1, pan); this.jouer('feuille', .20, rnd(1.0, 1.3), 0, pan); } }
+  frappe(mat, k, pan = 0) { if (!this.ok()) return; const t = this.T, v = .22 + .55 * k; if (mat === 'eau') { this.souffler(t, .30, 1500, 380, .34 * v + .06, 'bandpass', .8, .2); return; } if (mat === 'bois' || mat === 'ecorce') this.jouer('bois', v, rnd(.86, 1.05), .15, pan); else if (mat === 'roche') this.jouer('pierre', v * .8, rnd(.9, 1.1), .25, pan); else if (mat === 'metal') this.metal(v, pan); else if (mat === 'sable') this.jouer('terre', v * .9, rnd(.9, 1.15), .05, pan); else { this.jouer('terre', v, rnd(.78, 1.0), .05, pan); if (Math.random() < .6) this.jouer('feuille', v * .45, rnd(.9, 1.2), 0, pan); } this.ton(t, .11, 92, 48, .16 + .40 * k); }
+  /** Une tôle qu'on frappe : la pierre pour l'attaque, deux partiels pour la caisse. */
+  metal(v, pan = 0) { const t = this.T, f = rnd(150, 190); this.jouer('pierre', v * .5, rnd(.7, .85), .3, pan); this.ton(t, .42, f, f * .98, v * .20, 'triangle', .5); this.ton(t, .26, f * 2.76, f * 2.7, v * .07, 'sine', .5); }
+  /** Le mur repoussé des mains : un coup sourd, puis l'air. */
+  ejecte(mat, k) { if (!this.ok()) return; this.frappe(mat, .5 + .5 * k); this.souffler(this.T + .03, .42, 320, 1700, .14 + .18 * k, 'bandpass', 1.0, .15); }
+  prise(mat, pan = 0) { if (!this.ok()) return; if (mat === 'metal') this.metal(.28, pan); else if (mat === 'roche') this.jouer('pierre', .30, rnd(1.0, 1.2), .2, pan); else if (mat === 'liane') { this.jouer('feuille', .5, .8, .1, pan); this.ton(this.T, .18, 180, 120, .12, 'triangle', .2); } else { this.jouer('bois', .34, rnd(1.05, 1.25), .1, pan); this.jouer('feuille', .20, rnd(1.0, 1.3), 0, pan); } }
   saut(k) { if (!this.ok()) return; const t = this.T; this.ton(t, .22, 78, 44, .34 + .3 * k); this.souffler(t, .30, 260, 1100, .10 + .16 * k, 'bandpass', 1.0, .1); }
   envol(k) { if (this.ok()) { this.souffler(this.T, .34, 420, 1500, .12 + .14 * k, 'bandpass', 1.0, .1); this.jouer('feuille', .35, .9); } }
-  atterri(k, mat) { if (!this.ok()) return; const t = this.T; this.ton(t, .16, 88, 40, .20 + .5 * k); this.jouer(mat === 'bois' || mat === 'ecorce' ? 'bois' : mat === 'roche' ? 'pierre' : 'terre', .3 + .5 * k, .75, .1); }
+  atterri(k, mat) { if (!this.ok()) return; const t = this.T; this.ton(t, .16, 88, 40, .20 + .5 * k); this.jouer(mat === 'bois' || mat === 'ecorce' ? 'bois' : mat === 'roche' || mat === 'metal' ? 'pierre' : 'terre', .3 + .5 * k, .75, .1); }
   plouf(k) { if (this.ok()) { const t = this.T; this.souffler(t, .55, 2200, 300, .30 + .3 * k, 'bandpass', .6, .3); this.ton(t, .2, 160, 60, .25 * k + .05); } }
   choc(k) { if (this.ok()) { this.jouer('corps', .3 + .3 * k, .8); this.jouer('bois', .4, .7, .1); } }
   rebond() { if (this.ok()) { const t = this.T; this.ton(t, .38, 110, 420, .30, 'sine', .3); this.ton(t, .30, 220, 840, .08, 'triangle', .3); } }

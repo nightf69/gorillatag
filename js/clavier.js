@@ -10,11 +10,15 @@ export class Clavier {
     const g = T.gauche, d = T.droite, cote = souris ? (d ? 1 : 0) - (g ? 1 : 0) : 0, tour = (T.tourneD || (!souris && d) ? 1 : 0) - (T.tourneG || (!souris && g) ? 1 : 0), av = (T.avant ? 1 : 0) - (T.arriere ? 1 : 0), va = av || cote;
     this.vire = vers(this.vire, tour * .82, tour ? 6 : 12, dt); if (va) this.dir = Math.atan2(cote, av);
     const E = { mains: null, vire: this.vire, dir: this.dir, lacet: this.dx * .0022, tangage: -this.dy * .0022, souris }; this.dx = this.dy = 0;
-    if (T.saut && !this.tenait) { this.geste = J.accroche ? 'tire' : J.sol || J.hauteurSol < .6 ? 'leve' : 'attrape'; this.tG = 0; } this.tenait = T.saut; this.tG += dt; const t = this.tG, y = this.y, tous = v => { y[0] = y[1] = v; };
+    if (T.saut && !this.tenait) { this.geste = J.accroche ? J.auMur ? 'pousse' : 'tire' : J.sol || J.hauteurSol < .6 ? 'leve' : !J.epuise && J.murPres() ? 'claque' : 'attrape'; this.tG = 0; this.yG = [...this.y]; } this.tenait = T.saut; this.tG += dt; const t = this.tG, y = this.y, tous = v => { y[0] = y[1] = v; };
+    // au mur, tenu : les deux mains tirent d'un coup sec et t'éjectent. En l'air, tout près : elles claquent la paroi
+    E.coup = this.geste === 'claque' ? true : false;
+    if (this.geste === 'pousse') { for (const i of [0, 1]) y[i] = Math.max(this.yG[i] - .62, -1, y[i] - 7 * dt); if (!J.accroche || t > .3) { this.geste = null; this.ph = 0; } }
+    else if (this.geste === 'claque') { if (t < .05) tous(vers(y[0], -.12, 60, dt)); else tous(Math.max(-.95, y[0] - 7 * dt)); if (t > .19 || (J.fuite && J.t - J.fuite.t < .02)) { this.geste = T.saut ? 'attrape' : null; this.tG = 0; } }
     // un saut : les deux mains montent, frappent, puis cherchent une prise tant que la touche reste enfoncée
-    if (this.geste === 'leve') { tous(mel(y[0], .12, 1 - Math.exp(-dt * 40))); if (t > .11) { this.geste = 'frappe'; this.tG = 0; this.y0 = y[0]; } }
+    else if (this.geste === 'leve') { tous(mel(y[0], .12, 1 - Math.exp(-dt * 40))); if (t > .11) { this.geste = 'frappe'; this.tG = 0; this.y0 = y[0]; } }
     else if (this.geste === 'frappe') { tous(Math.max(-1, this.y0 - 6.6 * t)); if (t > .20) { this.geste = T.saut ? 'attrape' : null; this.tG = 0; } }
-    else if (this.geste === 'attrape') { tous(Math.min(.86, y[0] + 9 * dt)); if (J.accroche && t > .10) { this.geste = 'tire'; this.tG = 0; } else if (!T.saut || (J.sol && t > .35)) this.geste = null; }
+    else if (this.geste === 'attrape') { tous(Math.min(.86, y[0] + 9 * dt)); if (J.accroche && t > .10) { this.geste = J.auMur ? null : 'tire'; this.tG = 0; this.ph = 0; } else if (!T.saut || (J.sol && t > .35)) this.geste = null; }
     else if (this.geste === 'tire') { tous(Math.max(-.7, y[0] - 5.2 * dt)); if (!J.accroche || t > .5) { this.geste = null; this.ph = 0; } }
     else {
       const f = J.f, p = J.p, q = av > 0 && !cote ? J.monde.prise({ x: p.x + f.x * .8, y: p.y + .35, z: p.z + f.z * .8 }, .62) : null, mur = q && Math.hypot(q.nx, q.nz) > .5 && -(f.x * q.nx + f.z * q.nz) > .3;

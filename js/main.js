@@ -1,8 +1,10 @@
 // Chef d'orchestre : chargement, menus, entrées (caméra, téléphone, clavier), boucle de jeu, affichage.
 import { borne, vers, doux, dist2, attendre } from './outils.js';
 import { V, Rendu, QUALITE, ORDRE } from './rendu.js';
-import { Monde, YEUX } from './monde.js';
+import { YEUX } from './monde.js';
+import { CARTES } from './cartes.js';
 import { Decor } from './decor.js';
+import { DecorBati } from './batis.js';
 import { Gorilles, Bras } from './gorille.js';
 import { Eclats } from './eclats.js';
 import { Joueur } from './joueur.js';
@@ -31,24 +33,34 @@ const figurant = () => ({ monde: M, p: { x: 0, y: YEUX, z: 0 }, v: { x: 0, y: 0,
 async function charger() {
   if (!document.createElement('canvas').getContext('webgl2')) { $('ch-texte').textContent = 'Ce navigateur ne sait pas afficher de 3D (WebGL 2). Essaie avec une version récente de Chrome, Edge ou Firefox.'; return; }
   try {
-    avance(.05, 'Les arbres poussent'); await Promise.all([document.fonts.load('40px "Bagel Fat One"'), document.fonts.load('700 20px Atkinson'), document.fonts.load('400 20px Atkinson')]).catch(() => { });
+    avance(.05, 'Le terrain se monte'); await Promise.all([document.fonts.load('40px "Bagel Fat One"'), document.fonts.load('700 20px Atkinson'), document.fonts.load('400 20px Atkinson')]).catch(() => { });
     carte = essai(); const force = params.get('qualite') || memo.lire('image'), auto = !QUALITE[force], su = memo.lire('auto'); qualite = auto ? QUALITE[su] ? su : deviner(carte) : force; R = new Rendu($('scene'), { ...QUALITE[qualite] }); R.taille(innerWidth, innerHeight); avance(.12); await attendre(10);
-    M = new Monde(); decor = new Decor(R, M); avance(.25); await attendre(10); await decor.construire(k => avance(.25 + .5 * (k || 0))); avance(.8, 'Les gorilles se réveillent'); await attendre(10); gorilles = new Gorilles(R, M); bras = new Bras(R, gorilles.G, gorilles.mat); eclats = new Eclats(R); vue = new Vue(R.camera, M); J = new Joueur(M); accueillir(); for (let i = 0; i < 400; i++) P.pas(1 / 60, null); P.ev.length = 0; tour(1 / 60); await prechauffer(); reglage = new Reglage(R, qualite, image);
+    await batir(choix('carte'), k => avance(.25 + .5 * (k || 0))); avance(.8, 'Les gorilles se réveillent'); await attendre(10); gorilles = new Gorilles(R, M); bras = new Bras(R, gorilles.G, gorilles.mat); eclats = new Eclats(R); vue = new Vue(R.camera, M); J = new Joueur(M); accueillir(); for (let i = 0; i < 400; i++) P.pas(1 / 60, null); P.ev.length = 0; tour(1 / 60); await prechauffer(); reglage = new Reglage(R, qualite, image);
     if (!carte.logiciel) { avance(.92, 'Réglage de l’image pour ta carte graphique'); await attendre(30); for (let i = 0; i < 6; i++) tour(1 / 60); const ok = reglage.eprouver(), i = ORDRE.indexOf(qualite), autre = !ok ? ORDRE[i - 1] : reglage.mesure.plein < 3.2 && !su ? ORDRE[i + 1] : null, essais = +(session.lire('essais') || 0);
       if (auto) { if (autre && essais < 3 && !('clavier' in page.dataset)) { memo.ecrire('auto', autre); session.ecrire('essais', essais + 1); location.reload(); return; } memo.ecrire('auto', autre && 'clavier' in page.dataset ? autre : qualite); } session.ecrire('essais', 0); } else reglage.taille(.5);
     $('carte').hidden = !carte.logiciel; image(1 / 60); avance(1); await attendre(60); choixImage(); ecran('titre'); if (params.get('salon') && !('clavier' in page.dataset)) multi.montrer(params.get('salon')); requestAnimationFrame(boucle);
   } catch (e) { console.error(e); $('ch-texte').textContent = 'Le chargement a échoué (' + (e.message || e) + '). Recharge la page.'; }
 }
+/** Monte un terrain. Rien ne bouge tant que ce n'est pas fini. */
+async function batir(nom, pas) {
+  const c = CARTES[nom]; P = null; demo = true; piste = null; decor?.oter(); R.ambiance(c.ambiance); M = new c.Monde(); M.nom = nom; decor = new (M.bati ? DecorBati : Decor)(R, M, nom); await attendre(10); await decor.construire(pas); for (const o of [gorilles, vue, J]) if (o) o.monde = M;
+}
+let chantier = null, carteVoulue = 'combe';
+/** Passe sur un autre terrain, et rend la main quand il est prêt. Deux demandes à la suite ne gardent que la dernière. */
+function terrain(nom) {
+  carteVoulue = CARTES[nom] ? nom : 'combe'; if (chantier || M.nom === carteVoulue) return chantier || Promise.resolve(); page.classList.add('chantier');
+  return chantier = (async () => { try { while (M.nom !== carteVoulue) { $('ct-nom').textContent = CARTES[carteVoulue].nom; await attendre(30); await batir(carteVoulue); } } finally { chantier = null; } accueillir(); vue.net = true; vue.l = null; for (let i = 0; i < 200; i++) P.pas(1 / 60, null); P.ev.length = 0; tour(1 / 60); await prechauffer(); page.classList.remove('chantier'); })();
+}
 /** Compile les matières avant de jouer, pas en pleine course. */
 async function prechauffer() { const g = bras.g.visible; bras.g.visible = true; if (R.composer) R.renderer.setRenderTarget(R.composer.renderTarget1); try { await R.renderer.compileAsync(R.scene, R.camera); } catch { } R.renderer.setRenderTarget(null); image(1 / 60); bras.g.visible = g; image(1 / 60); }
 /** Derrière l'accueil, sept gorilles jouent tout seuls. */
-function accueillir() { demo = true; P = new Partie({ monde: M, joueur: figurant(), mode: 'perche', niveau: 'normal', graine: alea(), autres: 6 }); P.tous = P.singes; P.cacheMoi = true; P.duree = Infinity; heros = P.singes[0]; bras.voir = false; vue.aller('titre'); }
+function accueillir() { if (chantier) return; demo = true; P = new Partie({ monde: M, joueur: figurant(), mode: 'perche', niveau: 'normal', graine: alea(), autres: 6 }); P.tous = P.singes; P.cacheMoi = true; P.duree = Infinity; heros = P.singes[0]; bras.voir = false; vue.aller('titre'); }
 
 // ------------------------------------------------------------------ boucle
 let t0 = 0, qualite = 'moyenne', carte = null, reglage = null, calcul = 0, reste = 0, ralenti = 1;
 /** Un temps de jeu : les corps avancent par pas de 1/120 s, l'image suit une fois. */
 function tour(dt) {
-  if (!P) return; if (!enPause) {
+  if (!P || chantier) return; if (!enPause) {
     reste += dt * ralenti; let n = 0; const e = ou(), joue = e === 'jeu' || e === 'calibrage'; if (demo) { const c = R.camera.position; Object.assign(P.j.p, { x: c.x, y: c.y, z: c.z }); heros = P.chats[0] || heros; }
     while (reste >= PAS) { if (n++ > 24) { reste = 0; break; } reste -= PAS; if (e === 'calibrage' && !ech?.libre) J.gel = Math.max(J.gel, .05); P.pas(PAS, demo ? null : joue ? entrees(PAS) : REPOS); if (!demo) { for (const q of J.ev) mouvement(q); J.ev.length = 0; } for (const q of P.ev) { multi.relayer(q); evenement(q); } P.ev.length = 0; }
   }
@@ -87,7 +99,7 @@ function reperer(q) {
 }
 let dernierPas = new Map();
 function bruits() {
-  const e = ou(), va = !enPause && (e === 'jeu' || e === 'fin' || e === 'calibrage'); son.ambiance(va ? { v: demo || vue.mode !== 'jeu' ? 0 : Math.hypot(J.v.x, J.v.y * .6, J.v.z), chute: -J.v.y, haut: J.pieds - M.sol(J.p.x, J.p.z), eau: M.ru(J.p.x, J.p.z), peur: e === 'jeu' ? peur : 0 } : {}, va); if (!va || demo) return;
+  const e = ou(), va = !enPause && (e === 'jeu' || e === 'fin' || e === 'calibrage'); son.ambiance(va ? { v: demo || vue.mode !== 'jeu' ? 0 : Math.hypot(J.v.x, J.v.y * .6, J.v.z), chute: -J.v.y, haut: J.pieds - M.sol(J.p.x, J.p.z), eau: M.ru(J.p.x, J.p.z), peur: e === 'jeu' ? peur : 0, foret: M.nature } : {}, va); if (!va || demo) return;
   for (const s of P.singes) { const n = Math.floor(s.dist / .95); if (dernierPas.get(s) === n) continue; dernierPas.set(s, n); if (s.allure !== 'course') continue; const dx = s.p.x - J.p.x, dz = s.p.z - J.p.z, d = Math.hypot(dx, s.p.y - J.p.y, dz); if (d < 14) son.pas(d, (dx * Math.cos(J.cap) + dz * Math.sin(J.cap)) / Math.max(1, d)); }
 }
 let al = '', alT = 0; function alerte(m, d = 5000) { $('h-alerte').textContent = al = fr(m); clearTimeout(alT); alT = setTimeout(() => { if (al) $('h-alerte').textContent = al = ''; }, d); }
@@ -102,6 +114,7 @@ function mouvement(e) {
     case 'saut': son.saut(e.force); break;
     case 'prise': son.prise(mat, cote); { const q = m.q; if (q) eclats.jeter(mat, q.x, q.y, q.z, 5, 1.1, { haut: .3 }); } break;
     case 'hisse': case 'envol': son.envol(e.force ?? .4); break;
+    case 'ejecte': son.ejecte(mat, e.force); eclats.jeter(mat, e.x, e.y, e.z, 6 + Math.round(e.force * 8), 2 + 2 * e.force, { haut: .5 }); R.secousse = Math.max(R.secousse, .5 + e.force); hote?.dire('bip'); break;
     case 'glisse': son.eteint(); lancerMot('Tes mains glissent', 'pose-toi pour reprendre des forces'); break;
     case 'choc': son.choc(e.force); R.secousse = Math.max(R.secousse, 1.6 * e.force); break;
     case 'rebond': son.rebond(); eclats.jeter('champignon', J.p.x, J.pieds, J.p.z, 8, 2.4); break;
@@ -134,9 +147,9 @@ function evenement(e) {
 // ------------------------------------------------------------------ fin de partie
 const stats = l => { const z = $('f-stats'); z.replaceChildren(); for (const [a, b] of l) for (const [t, k] of [[a, ''], [b, 'n']]) { const x = document.createElement('span'); x.textContent = fr(String(t)); x.className = k; z.append(x); } }; let suite = () => partir(), heros = null, tardif = 0;
 /** Garde le meilleur résultat. Rend l'ancien record, et vrai s'il est battu. */
-function record(cle, v, petit) { const a = memo.lire('record-' + cle), m = a === null || a === '' ? null : +a, bat = m === null || (petit ? v < m : v > m); if (bat) memo.ecrire('record-' + cle, v); return [m, bat]; }
+function record(cle, v, petit) { if (M.nom !== 'combe') cle = M.nom + '-' + cle; const a = memo.lire('record-' + cle), m = a === null || a === '' ? null : +a, bat = m === null || (petit ? v < m : v > m); if (bat) memo.ecrire('record-' + cle, v); return [m, bat]; }
 function finir(r) {
-  const { moi } = P, niveau = choix('niveau'), touche = [['Distance', `${Math.round(J.parcouru)} m`], ['Point le plus haut', `${J.hautMax.toFixed(1).replace('.', ',')} m`], ['Plus long saut', `${J.sautMax.toFixed(1).replace('.', ',')} s en l’air`]]; let titre, texte, plus = []; ecrire($('f-quand'), { contagion: 'Contagion', perche: 'Chat perché', balade: 'Balade' }[r.mode] + (r.mode === 'balade' ? '' : P.multi ? `, ${P.tous.length} gorilles` : `, ${niveau}`));
+  const { moi } = P, niveau = choix('niveau'), touche = [['Distance', `${Math.round(J.parcouru)} m`], ['Point le plus haut', `${J.hautMax.toFixed(1).replace('.', ',')} m`], ['Plus long saut', `${J.sautMax.toFixed(1).replace('.', ',')} s en l’air`]]; let titre, texte, plus = []; ecrire($('f-quand'), { contagion: 'Contagion', perche: 'Chat perché', balade: 'Balade' }[r.mode] + (r.mode === 'balade' ? '' : P.multi ? `, ${P.tous.length} gorilles` : `, ${niveau}`) + `, ${CARTES[M.nom].nom.toLowerCase()}`);
   const suit = (m, bat, dit) => m === null ? 'Premier résultat enregistré.' : bat ? `Record battu : il était à ${dit(m)}.` : `Ton record tient : ${dit(m)}.`;
   if (P.multi) [titre, texte, plus] = verdict(r);
   else if (r.mode === 'balade') { const [m, b] = record('balade', r.t, true); titre = duree(r.t); texte = `Les ${P.bananes.length} bananes sont cueillies. ` + suit(m, b, duree); }
@@ -171,7 +184,7 @@ function lirePoints(d) { points = d; dernierPoint = performance.now(); C.lire(d.
 function geste(e) { const s = ou(); if (e !== 'bras') return; if (s === 'calibrage' && ech?.brasLeves) apresGestes(); else if (s === 'salon' && filme() && multi.hote && multi.tousPrets) $('s-lancer').click(); else if (s === 'pause') pause(false); else if (s === 'fin' && performance.now() - tFin > 1500) $('b-suite').click(); }
 let tFin = 0; new MutationObserver(() => { if (ou() === 'fin') tFin = performance.now(); }).observe(page, { attributes: true, attributeFilter: ['data-ecran'] });
 addEventListener('keydown', e => {
-  if (e.target.matches?.('input:not([type=radio])')) { if (e.code === 'Escape') e.target.blur(); return; } if (e.repeat) { if (touches[e.code]) e.preventDefault(); return; } const s = ou(); if (e.key.toLowerCase() === 'm') { muet(); return; } if (e.code === 'Escape' || (e.key.toLowerCase() === 'p' && ['jeu', 'pause'].includes(s))) { if (s === 'jeu') pause(true); else if (s === 'pause') pause(false); else if (['regles', 'telephone', 'calibrage'].includes(s) || (['fin', 'salon'].includes(s) && !multi.actif)) revenir(); return; }
+  if (e.target.matches?.('input:not([type=radio])')) { if (e.code === 'Escape') e.target.blur(); return; } if (e.repeat) { if (touches[e.code]) e.preventDefault(); return; } if (chantier) return; const s = ou(); if (e.key.toLowerCase() === 'm') { muet(); return; } if (e.code === 'Escape' || (e.key.toLowerCase() === 'p' && ['jeu', 'pause'].includes(s))) { if (s === 'jeu') pause(true); else if (s === 'pause') pause(false); else if (['regles', 'telephone', 'calibrage'].includes(s) || (['fin', 'salon'].includes(s) && !multi.actif)) revenir(); return; }
   if (s !== 'jeu' || filme()) return; touches[e.code] = true; if (/Arrow|Space|Key[WASDQZ]/.test(e.code)) e.preventDefault();
 });
 const relacher = () => { for (const k in touches) touches[k] = false; clic = false; }; addEventListener('keyup', e => { touches[e.code] = false; }); addEventListener('blur', relacher);
@@ -190,18 +203,18 @@ function vues(t) { if (t - vT < 32 || !filme()) return; vT = t; const s = ou(), 
 // ------------------------------------------------------------------ parcours
 async function veiller() { try { verrou = await navigator.wakeLock?.request('screen'); } catch { } }
 const AIDES = { souris: 'Un gorille est chat, et chaque souris touchée chasse avec lui. Reste libre le plus longtemps possible.', chat: 'Tu es chat. Touche les six souris en deux minutes trente : chacune chasse ensuite avec toi.', perche: 'Un seul chat à la fois. Un perchoir allumé te protège cinq secondes, puis sa lanterne s’éteint.', balade: `${BANANES} bananes à cueillir, du sol aux passerelles. Personne ne te poursuit.` };
-function presenter() { const m = choix('mode'); $('c-role').hidden = m !== 'contagion'; $('c-niveau').hidden = m === 'balade'; $('c-aide').textContent = fr(AIDES[m === 'contagion' ? choix('role') : m]); }
+function presenter() { const m = choix('mode'); $('c-role').hidden = m !== 'contagion'; $('c-niveau').hidden = m === 'balade'; $('c-aide').textContent = fr(AIDES[m === 'contagion' ? choix('role') : m] + ' ' + CARTES[choix('carte')].aide); }
 const cocher = (n, v) => { const r = document.querySelector(`input[name=${n}][value="${v}"]`); if (r) { r.checked = true; memo.ecrire(n, v); } presenter(); };
 function nettoyer() { clearTimeout(tardif); multi.oter(); ralenti = 1; enPause = false; relacher(); KB.vider(); reste = 0; peur = 0; vuAl = al = ''; $('h-alerte').textContent = ''; mot.classList.remove('va'); grand.classList.remove('va'); $('lieu').classList.remove('va'); dernierPas = new Map(); voiles(0, 0); }
 /** Lance la partie choisie. */
 function partir() {
-  nettoyer(); ech = null; demo = false; page.classList.toggle('filme', filme()); const m = choix('mode'); bras.teindre(null); P = new Partie({ monde: M, joueur: J, mode: m, role: choix('role'), niveau: choix('niveau'), graine: +(params.get('graine') || 0) || alea() }); bras.voir = true; hote?.dire('jeu'); veiller(); preparerTableau(); vue.aller('jeu'); vue.net = true; ecran('jeu'); saisir();
-  const comment = filme() ? 'Frappe le sol d’une main puis de l’autre pour courir.' : 'Z pour courir, souris pour regarder, Espace pour sauter et s’accrocher.';
+  if (chantier || M.nom !== choix('carte')) return void terrain(choix('carte')).then(partir); nettoyer(); ech = null; demo = false; page.classList.toggle('filme', filme()); const m = choix('mode'); bras.teindre(null); P = new Partie({ monde: M, joueur: J, mode: m, role: choix('role'), niveau: choix('niveau'), graine: +(params.get('graine') || 0) || alea() }); bras.voir = true; hote?.dire('jeu'); veiller(); preparerTableau(); vue.aller('jeu'); vue.net = true; ecran('jeu'); saisir();
+  const comment = filme() ? 'Frappe le sol d’une main puis de l’autre pour courir. Au mur, tire des deux mains pour t’éjecter.' : 'Z pour courir, souris pour regarder, Espace pour sauter, s’accrocher, et t’éjecter d’un mur.';
   if (m === 'balade') { son.musique('accueil'); son.sourd(false); lieu('Balade', `La flèche montre la banane la plus proche. ${comment}`); } else { son.musique('accueil'); son.sourd(true); lieu(m === 'perche' ? 'Chat perché' : 'Contagion', (P.moi.chat ? 'Tu comptes jusqu’à cinq, puis tu touches les autres de la main. ' : m === 'perche' ? 'Quand le chat arrive, monte sur un perchoir à la lanterne allumée. ' : 'Éloigne-toi du chat, prends de la hauteur. ') + comment, 5200); }
 }
 /** Lâche la caméra et le téléphone : retour au clavier. */
 function debrancher() { cam?.fermer(); hote?.fermer(); hote = null; points = null; mode = 'clavier'; page.classList.remove('filme'); verrou?.release?.().catch(() => { }); verrou = null; }
-function accueil() { multi.quitter(); nettoyer(); liberer(); son.c?.resume(); son.musique('accueil'); son.sourd(false); ech = null; debrancher(); accueillir(); poserTextes(); ecran('titre'); }
+function accueil() { multi.quitter(); nettoyer(); liberer(); son.c?.resume(); son.musique('accueil'); son.sourd(false); ech = null; debrancher(); accueillir(); poserTextes(); ecran('titre'); terrain(choix('carte')); }
 /** Les gestes sont appris : la partie commence, ou le salon attend. */
 function apresGestes() { if (!multi.actif) return partir(); multi.dire({ pret: true, moyen: mode }); auSalon(); }
 /** Un pas en arrière : le salon si on y est entré, l'accueil sinon. */
@@ -214,10 +227,10 @@ function auSalon() { nettoyer(); liberer(); son.c?.resume(); son.musique('accuei
 function jouerMulti(p) {
   nettoyer(); ech = null; demo = false; page.classList.toggle('filme', filme()); P = p; bras.teindre(P.moi.couleur); bras.voir = true; hote?.dire('jeu'); veiller(); poserTextes(); preparerTableau(); vue.aller('jeu'); vue.net = true; ecran('jeu'); saisir();
   if (!battement) try { battement = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 33)'], { type: 'text/javascript' }))); battement.onmessage = () => { if (document.hidden && multi.enPartie) pulser(performance.now(), false); }; } catch { } // un onglet caché n'a plus d'images : ce métronome prend le relais
-  const m = P.mode, comment = filme() ? '' : multi.hote ? 'Z pour courir, souris pour regarder, Espace pour sauter et s’accrocher.' : 'Clique dans l’image pour regarder à la souris. Z pour courir, Espace pour sauter et s’accrocher.'; son.musique('accueil'); son.sourd(m !== 'balade');
+  const m = P.mode, comment = filme() ? '' : multi.hote ? 'Z pour courir, souris pour regarder, Espace pour sauter, s’accrocher, et t’éjecter d’un mur.' : 'Clique dans l’image pour regarder à la souris. Z pour courir, Espace pour sauter, s’accrocher, et t’éjecter d’un mur.'; son.musique('accueil'); son.sourd(m !== 'balade');
   lieu({ contagion: 'Contagion', perche: 'Chat perché', balade: 'Balade' }[m], (m === 'balade' ? 'Celui qui cueille le plus de bananes gagne. ' : P.moi.chat ? 'Tu comptes jusqu’à cinq, puis tu touches les autres de la main. ' : `${P.premier.nom} est chat. ${m === 'perche' ? 'Monte sur un perchoir à la lanterne allumée quand il arrive. ' : 'Prends de la hauteur. '}`) + comment, 6500);
 }
-const multi = new Multi({ son, memo, fr, alerte, monde: () => M, joueur: () => J, partie: () => P, graine: () => +(params.get('graine') || 0) || alea(), jouer: jouerMulti, salon: auSalon, auSalon: () => ou() === 'salon',
+const multi = new Multi({ son, memo, fr, alerte, monde: () => M, joueur: () => J, partie: () => P, graine: () => +(params.get('graine') || 0) || alea(), jouer: jouerMulti, salon: auSalon, auSalon: () => ou() === 'salon', terrain,
   moyen: m => { if (m === 'clavier') { debrancher(); auSalon(); } else { debrancher(); poserTextes(); m === 'pc' ? jouerPC() : jouerTel(); } },
   perdu: (texte, encore) => { nettoyer(); liberer(); debrancher(); ech = null; accueillir(); poserTextes(); erreur('La liaison est coupée', fr(texte), encore); } });
 function pause(oui) { if (multi.enPartie) { if (oui === (ou() === 'pause')) return; relacher(); if (oui) { liberer(); $('mesures').textContent = mesures(); } ecran(oui ? 'pause' : 'jeu'); if (!oui) saisir(); return; } if (oui === enPause) return; enPause = oui; relacher(); if (oui) { liberer(); $('mesures').textContent = mesures(); } ecran(oui ? 'pause' : 'jeu'); if (!oui) saisir(); t0 = performance.now(); if (son.c) oui ? son.c.suspend() : son.c.resume(); }
@@ -237,14 +250,15 @@ function jouerTel() {
     else if (e === 'perdu') { if (ou() === 'calibrage') ecran('telephone'); $('tel-etat').textContent = 'Téléphone déconnecté, il va réessayer'; } else if (e === 'erreur' && ou() === 'telephone') $('tel-etat').textContent = d + ' Vérifie la connexion, ou joue avec la caméra du PC.';
   }); hote.ouvrir();
 }
-/** Un pied d'arbre dégagé, sans branche au-dessus, pour apprendre à grimper. */
-function piedArbre() { const l = []; for (const t of M.arbres) for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283, d = M.rTronc(t, t.y + 1) + .75, x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d, y = M.sol(x, z); if (M.mouille(x, z) || M.appui(x, z, y + 5, .7).y > y + .3) continue; l.push({ x, z, cap: Math.atan2(t.x - x, -(t.z - z)), n: Math.hypot(x, z) + Math.abs(y - M.sol(x + Math.cos(a), z + Math.sin(a))) * 20 }); } return l.sort((a, b) => a.n - b.n)[0]; }
+/** Un pied d'arbre dégagé, sans branche au-dessus, pour apprendre à grimper. Sans arbre, un mur avec du champ derrière soi. */
+function piedArbre() { const l = []; if (M.bati) { for (const o of M.blocs) if (o.y > 5 && o.bas < 0) for (let k = 0; k < 4; k++) for (let c = -.6; c < .7; c += .3) { const p = M.contre(o, k, .75, c * (k & 1 ? o.lx : o.lz)), n = { x: Math.cos(p.a), z: Math.sin(p.a) }, y = M.sol(p.x, p.z); if (M.mouille(p.x, p.z) || !M.degage(p, { x: p.x + n.x * 6, z: p.z + n.z * 6 }, .5) || M.appui(p.x, p.z, y + 5, .7).y > y + .3) continue; l.push({ x: p.x, z: p.z, cap: Math.atan2(-n.x, n.z), n: Math.hypot(p.x, p.z) }); } return l.sort((a, b) => a.n - b.n)[0]; }
+  for (const t of M.arbres) for (let i = 0; i < 24; i++) { const a = i / 24 * 6.283, d = M.rTronc(t, t.y + 1) + .75, x = t.x + Math.cos(a) * d, z = t.z + Math.sin(a) * d, y = M.sol(x, z); if (M.mouille(x, z) || M.appui(x, z, y + 5, .7).y > y + .3) continue; l.push({ x, z, cap: Math.atan2(t.x - x, -(t.z - z)), n: Math.hypot(x, z) + Math.abs(y - M.sol(x + Math.cos(a), z + Math.sin(a))) * 20 }); } return l.sort((a, b) => a.n - b.n)[0]; }
 /** La plus longue ligne droite sans arbre ni eau, pour apprendre à courir. */
 function allee() { let m = null; for (const p of M.sols) for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, x = Math.sin(a), z = -Math.cos(a); let d = 0; while (d < 24 && !M.mouille(p.x + x * (d + 2), p.z + z * (d + 2)) && M.degage({ x: p.x + x * d, z: p.z + z * d }, { x: p.x + x * (d + 2), z: p.z + z * (d + 2) }, .7)) d += 2; if (!m || d > m.d) m = { x: p.x, z: p.z, cap: a, d }; if (d >= 24) return m; } return m; }
 /** Les gestes s'apprennent dans la forêt, devant quatre gorilles qui regardent. */
 function calibrer() {
-  nettoyer(); demo = false; bras.teindre(null); son.musique('accueil'); son.sourd(false); P = new Partie({ monde: M, joueur: J, mode: 'balade', graine: alea(), autres: 4 }); P.bananes = []; bras.voir = true; vue.aller('jeu'); vue.net = true; ecran('calibrage'); const d = piste ||= allee();
-  ech = new Echauffement(C, J, { pret: () => { if (ou() === 'calibrage') apresGestes(); }, valider: () => { son.valider(); hote?.dire('bip'); }, place: n => { const a = n === 'Grimper' ? piedArbre() : null; if (a) J.placer(a.x, a.z, a.cap); else if (n === 'Courir') J.placer(d.x, d.z, d.cap); J.sansPrise = !a; vue.net = true; } });
+  if (chantier) return void chantier.then(calibrer); nettoyer(); demo = false; bras.teindre(null); son.musique('accueil'); son.sourd(false); P = new Partie({ monde: M, joueur: J, mode: 'balade', graine: alea(), autres: 4 }); P.bananes = []; bras.voir = true; vue.aller('jeu'); vue.net = true; ecran('calibrage'); const d = piste ||= allee();
+  ech = new Echauffement(C, J, { pret: () => { if (ou() === 'calibrage') apresGestes(); }, valider: () => { son.valider(); hote?.dire('bip'); }, place: n => { const a = n === 'Grimper' || n === 'S’éjecter' ? piedArbre() : null; if (a) J.placer(a.x, a.z, a.cap); else if (n === 'Courir') J.placer(d.x, d.z, d.cap); J.sansPrise = !a; vue.net = true; } });
 }
 
 if (!('clavier' in page.dataset)) { $('b-pc').onclick = () => jouerPC(); $('b-tel').onclick = jouerTel; $('b-multi').onclick = () => { son.demarrer(); multi.montrer(); }; } $('b-clavier').onclick = () => { son.demarrer(); mode = 'clavier'; partir(); }; $('b-regles').onclick = $('s-regles').onclick = () => ecran('regles'); $('b-suite').onclick = () => { son.valider(); suite(); }; $('cal-passer').onclick = () => apresGestes(); $('b-reprendre').onclick = () => pause(false); $('b-pause').onclick = () => pause(true); $('b-recommencer').onclick = () => { if (multi.actif) return multi.arreter(); son.c?.resume(); partir(); };
@@ -252,7 +266,7 @@ $('cal-camera').onclick = () => { iCam = (iCam + 1) % cameras.length; memo.ecrir
 const texteSon = () => { $('b-son').textContent = son.muet ? 'Remettre le son' : 'Couper le son'; $('b-musique').textContent = son.sansMusique ? 'Remettre la musique' : 'Couper la musique'; $('b-muet').classList.toggle('non', son.muet); $('b-muet').title = son.muet ? 'Remettre le son (M)' : 'Couper le son (M)'; $('b-muet').setAttribute('aria-pressed', son.muet); };
 const muet = () => { son.couper(!son.muet); texteSon(); }; $('b-son').onclick = $('b-muet').onclick = muet; $('b-musique').onclick = () => { son.couperMusique(!son.sansMusique); memo.ecrire('musique', son.sansMusique ? 'non' : 'oui'); texteSon(); }; if (memo.lire('musique') === 'non') son.couperMusique(true); texteSon();
 $('b-plein').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => { }); };
-document.querySelectorAll('[data-retour]').forEach(b => b.onclick = revenir); document.querySelectorAll('[data-accueil]').forEach(b => b.onclick = () => b.closest('#erreur') ? revenir() : accueil()); for (const n of ['niveau', 'mode', 'role']) { const v = params.get(n) || memo.lire(n), r = v && document.querySelector(`input[name=${n}][value="${v}"]`); if (r) r.checked = true; document.querySelectorAll(`input[name=${n}]`).forEach(i => i.addEventListener('change', () => cocher(n, i.value))); } presenter();
+document.querySelectorAll('[data-retour]').forEach(b => b.onclick = revenir); document.querySelectorAll('[data-accueil]').forEach(b => b.onclick = () => b.closest('#erreur') ? revenir() : accueil()); for (const n of ['carte', 'niveau', 'mode', 'role']) { const v = params.get(n) || memo.lire(n), r = v && document.querySelector(`input[name=${n}][value="${v}"]`); if (r) r.checked = true; document.querySelectorAll(`input[name=${n}]`).forEach(i => i.addEventListener('change', () => { cocher(n, i.value); if (n === 'carte' && M) terrain(i.value); })); } presenter();
 let rT = 0; addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => R?.taille(innerWidth, innerHeight), 120); });
-window.jeu = { get J() { return J; }, get P() { return P; }, get R() { return R; }, get monde() { return M; }, get vue() { return vue; }, get C() { return C; }, get cam() { return cam; }, get ech() { return ech; }, get son() { return son; }, get bras() { return bras; }, get reglage() { return reglage; }, get mode() { return mode; }, set mode(v) { mode = v; }, get demo() { return demo; }, get heros() { return heros; }, get KB() { return KB; }, get multi() { return multi; }, set capture(v) { capture = v; }, tour, image, tableau, lirePoints, partir, accueil, calibrer, pause, touches };
+window.jeu = { get J() { return J; }, get P() { return P; }, get R() { return R; }, get monde() { return M; }, get vue() { return vue; }, get C() { return C; }, get cam() { return cam; }, get ech() { return ech; }, get son() { return son; }, get bras() { return bras; }, get reglage() { return reglage; }, get mode() { return mode; }, set mode(v) { mode = v; }, get demo() { return demo; }, get heros() { return heros; }, get KB() { return KB; }, get multi() { return multi; }, set capture(v) { capture = v; }, terrain, tour, image, tableau, lirePoints, partir, accueil, calibrer, pause, touches };
 charger();

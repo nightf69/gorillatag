@@ -24,11 +24,17 @@
 <section id="titre" class="ecran">
   <div class="colonne">
     <h1 class="logo" aria-label="Gorille perché"><span class="haut" aria-hidden="true"><i>p</i><i>e</i><i>r</i><i>c</i><i>h</i><i>é</i></span><span class="bas" aria-hidden="true">Gorille</span></h1>
-    <p class="intro">Tu vois par les yeux d'un gorille, et tes bras sont les siens. Frappe le sol pour courir, accroche-toi aux branches, ne te fais pas toucher.</p>
+    <p class="intro">Tu vois par les yeux d'un gorille, et tes bras sont les siens. Frappe le sol pour courir, éjecte-toi des murs, ne te fais pas toucher.</p>
     <fieldset class="choix" id="c-mode"><legend>Jeu</legend>
       <label><input type="radio" name="mode" value="contagion" checked><span>Contagion</span></label>
       <label><input type="radio" name="mode" value="perche"><span>Chat perché</span></label>
       <label><input type="radio" name="mode" value="balade"><span>Balade</span></label>
+    </fieldset>
+    <fieldset class="choix" id="c-carte"><legend>Terrain</legend>
+      <label><input type="radio" name="carte" value="combe" checked><span>La combe</span></label>
+      <label><input type="radio" name="carte" value="carriere"><span>La carrière</span></label>
+      <label><input type="radio" name="carte" value="toits"><span>Les toits</span></label>
+      <label><input type="radio" name="carte" value="port"><span>L'échouage</span></label>
     </fieldset>
     <div class="deux">
     <fieldset class="choix" id="c-role"><legend>Tu commences</legend>
@@ -57,13 +63,13 @@
   <div class="panneau">
     <h2>Comment on joue</h2>
     <p>Mets-toi à deux mètres de la caméra, visible de la tête aux hanches, avec la place d'ouvrir les bras. La lumière doit venir de devant.</p>
-    <p>Tes mains font tout. Rabats-les l'une après l'autre pour courir, ensemble pour sauter. Lève une main près d'un tronc, d'une branche ou d'un rebord : elle s'accroche. Tire vers le bas pour monter, relève la main pour lâcher. Si tu finis d'un coup sec, tu t'envoles. Tes mains tiennent sept secondes, puis elles glissent : pose-toi pour les reposer. Pour tourner, penche le buste.</p>
+    <p>Tes mains font tout. Rabats-les l'une après l'autre pour courir, ensemble pour sauter. Lève une main près d'un tronc, d'une branche ou d'un rebord : elle s'accroche. Tire vers le bas pour monter, relève la main pour lâcher. Si tu finis d'un coup sec, tu t'envoles. Contre un mur ou un tronc, accroche les deux mains et tire-les ensemble d'un coup sec : tu t'éjectes de l'autre côté. Entre deux murs proches, tu montes en rebondissant de l'un à l'autre. Tes mains tiennent sept secondes, puis elles glissent : pose-toi pour les reposer. Pour tourner, penche le buste.</p>
     <div class="cote"><div><h3>Contagion</h3>
     <p>Un gorille est chat. Celui qu'il touche devient chat et chasse avec lui. La partie s'arrête à la dernière souris, ou au bout de deux minutes trente.</p>
     </div><div><h3>Chat perché</h3>
     <p>Un seul chat à la fois : il passe le rôle en touchant quelqu'un. Un perchoir allumé te protège cinq secondes, puis sa lanterne s'éteint. Le moins longtemps chat gagne.</p>
     </div><div><h3>Balade</h3>
-    <p>Vingt-quatre bananes à cueillir, du sol aux passerelles. Personne ne te poursuit. Ton meilleur temps est gardé.</p>
+    <p>Vingt-quatre bananes à cueillir, du sol aux hauteurs. Personne ne te poursuit. Ton meilleur temps est gardé.</p>
     </div></div>
     <h3>Au clavier</h3>
     <div class="touches">
@@ -72,6 +78,7 @@
       <span><kbd>S</kbd><kbd>↓</kbd> reculer, lâcher prise</span>
       <span><kbd>←</kbd><kbd>→</kbd> ou la souris : tourner</span>
       <span><kbd>Espace</kbd> ou clic : sauter ; maintenu, s'accrocher et se hisser</span>
+      <span><kbd>Espace</kbd> près d'un mur, accroché ou en l'air : s'éjecter</span>
       <span><kbd>P</kbd><kbd>Échap</kbd> pause, <kbd>M</kbd> son</span>
     </div>
     <button class="grand" data-retour>Compris</button>
@@ -105,6 +112,12 @@
             <label><input type="radio" name="s-mode" value="contagion" checked><span>Contagion</span></label>
             <label><input type="radio" name="s-mode" value="perche"><span>Chat perché</span></label>
             <label><input type="radio" name="s-mode" value="balade"><span>Balade</span></label>
+          </fieldset>
+          <fieldset class="choix"><legend>Terrain</legend>
+            <label><input type="radio" name="s-carte" value="combe" checked><span>La combe</span></label>
+            <label><input type="radio" name="s-carte" value="carriere"><span>La carrière</span></label>
+            <label><input type="radio" name="s-carte" value="toits"><span>Les toits</span></label>
+            <label><input type="radio" name="s-carte" value="port"><span>L'échouage</span></label>
           </fieldset>
           <fieldset class="choix"><legend>Taille de la bande</legend>
             <label><input type="radio" name="s-taille" value="2"><span>2</span></label><label><input type="radio" name="s-taille" value="3"><span>3</span></label><label><input type="radio" name="s-taille" value="4"><span>4</span></label><label><input type="radio" name="s-taille" value="5"><span>5</span></label><label><input type="radio" name="s-taille" value="6"><span>6</span></label><label><input type="radio" name="s-taille" value="7" checked><span>7</span></label><label><input type="radio" name="s-taille" value="8"><span>8</span></label>
@@ -195,6 +208,8 @@
   <div class="panneau"><h2 id="e-titre"></h2><p id="e-texte"></p>
     <div class="boutons"><button class="grand" id="e-encore">Réessayer</button><div class="rang"><button class="lien" data-accueil>Retour à l'accueil</button></div></div></div>
 </section>
+
+<div id="chantier" role="status"><b id="ct-nom"></b><p>Le terrain se monte</p></div>
 
 <nav id="coins" aria-label="Commandes">
   <button id="b-pause" title="Pause (Échap)" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
