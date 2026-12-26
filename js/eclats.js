@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { AMB } from './rendu.js';
 import { T } from './tas.js';
 
-const TONS = { terre: ['#6a5134', '#4a3826', '#7d9a3c', '#4f7a36'], ecorce: ['#8d6646', '#6e4a33', '#7d9a3c'], bois: ['#c9ac74', '#a87a4a'], roche: ['#8b8a78', '#6d7068'], eau: ['#bfe6da', '#7fc4b6'], liane: ['#7d9a3c', '#4f7a36'], champignon: ['#f7ead0', '#f07a4a'], chat: ['#ff7414', '#ffd23a', '#fff3c4'], banane: ['#ffd23a', '#fff3c4'], menthe: ['#63f5c6', '#d6fff0'] };
+const TONS = { terre: ['#6a5134', '#4a3826', '#7d9a3c', '#4f7a36'], ecorce: ['#8d6646', '#6e4a33', '#7d9a3c'], bois: ['#c9ac74', '#a87a4a'], roche: ['#8b8a78', '#6d7068'], metal: ['#c9c3b2', '#7a4a38', '#8492a3'], sable: ['#e0cfa6', '#cdb68c', '#a89576'], eau: ['#bfe6da', '#7fc4b6'], liane: ['#7d9a3c', '#4f7a36'], champignon: ['#f7ead0', '#f07a4a'], chat: ['#ff7414', '#ffd23a', '#fff3c4'], banane: ['#ffd23a', '#fff3c4'], menthe: ['#63f5c6', '#d6fff0'] };
 export class Eclats {
   constructor(R, n = 180) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, -.5, 0, .32, .05, .08, 0, .6, 0, 0, -.5, 0, 0, .6, 0, -.32, .05, .08], 3)); const m = this.m = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), n); m.material.onBeforeCompile = s => Object.assign(s.uniforms, AMB); m.material.customProgramCacheKey = () => 'eclats'; m.frustumCulled = false; for (let i = 0; i < n; i++) m.setColorAt(i, new THREE.Color(1, 1, 1)); R.scene.add(m);

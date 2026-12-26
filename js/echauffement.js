@@ -9,7 +9,8 @@ export const PAS = [
   { court: 'Sauter', titre: 'Frappe des deux mains ensemble', aide: 'Monte les deux mains, rabats-les en même temps : tu sautes.', secours: 'Les deux mains doivent descendre au même moment, d’un coup sec.', fois: 2 },
   { court: 'Tourner à droite', titre: 'Penche le buste à droite', aide: 'Plus tu te penches, plus ton gorille tourne vite.', secours: 'Penche les épaules : la tête seule ne compte pas.', dur: .7, lu: C => C.vire > .3 },
   { court: 'Tourner à gauche', titre: 'Penche le buste à gauche', aide: 'La même chose de l’autre côté.', secours: 'Penche les épaules : la tête seule ne compte pas.', dur: .7, lu: C => C.vire < -.3 },
-  { court: 'Grimper', titre: 'Grimpe à l’arbre', aide: 'Lève une main : elle s’accroche. Tire vers le bas, puis recommence avec l’autre.', secours: 'Lève la main au-dessus de l’épaule, puis descends-la jusqu’à la hanche.' }];
+  { court: 'Grimper', titre: 'Grimpe devant toi', aide: 'Lève une main : elle s’accroche. Tire vers le bas, puis recommence avec l’autre.', secours: 'Lève la main au-dessus de l’épaule, puis descends-la jusqu’à la hanche.' },
+  { court: 'S’éjecter', titre: 'Éjecte-toi des deux mains', aide: 'Accroche les deux mains, puis tire-les vers le bas ensemble, d’un coup sec. Tu pars en arrière et ton regard se retourne.', secours: 'Les deux mains doivent être accrochées avant de tirer, et descendre au même moment.', fois: 1 }];
 export class Echauffement {
   /** io : { pret(), valider(), place(nom) } ; j : le joueur, dont on lit la hauteur */
   constructor(C, j, io) { Object.assign(this, { C, j, io, n: 0, k: 0, depuis: 0, compte: 0, fini: false, pret: false, passable: false, t: performance.now() }); $('cal-pas').replaceChildren(...PAS.map(p => { const d = document.createElement('span'); d.textContent = p.court; return d; })); $('cal-passer').hidden = true; this.barre(0); }
@@ -17,7 +18,7 @@ export class Echauffement {
   /** Le joueur ne bouge qu'à partir du premier geste. */
   get libre() { return this.n > 1 && !this.fini; }
   /** Lever les deux bras passe à la partie, sauf pendant les gestes où l'on lève justement les bras. */
-  get brasLeves() { return this.passable && !this.fini && !['Sauter', 'Grimper'].includes(this.geste); }
+  get brasLeves() { return this.passable && !this.fini && !['Sauter', 'Grimper', 'S’éjecter'].includes(this.geste); }
   dire(e, t, a = '') { const d = e + t + a; if (d === this._d) return; this._d = d; $('cal-etape').textContent = e; $('cal-titre').textContent = t; $('cal-aide').textContent = a; }
   marquer() { [...$('cal-pas').children].forEach((d, i) => { d.className = i < this.n ? 'fait' : i === this.n ? 'ici' : ''; }); }
   afficher() { this._d = ''; this.pret = true; this.dire('Cadrage', ...CADRE.personne); this.marquer(); }
@@ -35,5 +36,5 @@ export class Echauffement {
     this.barre(this.k); if (this.k >= 1) this.suite();
   }
   /** Ce que fait le gorille : 'frappe' ou 'saut'. */
-  evenement(e) { if (this.fini) return; if (this.geste === 'Courir' && e.t === 'frappe') { if (e.main !== this.der) this.compte++; this.der = e.main; } if (this.geste === 'Sauter' && e.t === 'saut' && this.depuis > .5) this.compte++; }
+  evenement(e) { if (this.fini) return; if (this.geste === 'Courir' && e.t === 'frappe') { if (e.main !== this.der) this.compte++; this.der = e.main; } if (this.geste === 'Sauter' && e.t === 'saut' && this.depuis > .5) this.compte++; if (this.geste === 'S’éjecter' && e.t === 'ejecte') this.compte++; }
 }

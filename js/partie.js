@@ -78,7 +78,7 @@ export class Partie extends Jeu {
 
   /** Le chat compte au pied du Vieux, les souris attendent autour. */
   placer() {
-    const { monde, r } = this, vieux = monde.arbres[0], centre = this.auCentre, pris = [], vers = (q, p) => Math.atan2(p.x - q.x, -(p.z - q.z));
+    const { monde, r } = this, vieux = monde.centre, centre = this.auCentre, pris = [], vers = (q, p) => Math.atan2(p.x - q.x, -(p.z - q.z));
     const S = monde.sols.filter(q => !monde.mouille(q.x, q.z)).map(q => ({ q, d: dist2(q, vieux), a: Math.atan2(q.z - vieux.z, q.x - vieux.x) }));
     // toutes les places entre d0 et d1 du Vieux, autour de l'angle a0 ; on ouvre l'angle s'il n'y en a pas, et on garde la plus éloignée des autres
     const place = (d0, d1, a0, large, ecart) => { for (let k = 0; k < 12; k++) { let m = null, s = -1; for (const { q, d, a } of S) { if (d < d0 - k * .5 || d > d1 + k * .5 || Math.abs(Math.atan2(Math.sin(a - a0), Math.cos(a - a0))) > large + k * .3) continue; const l = Math.min(ecart, ...pris.map(p => dist2(p, q))), e = l + r() * 1.5; if (l >= Math.min(ecart, 2.5) && e > s) { s = e; m = q; } } if (m) { pris.push(m); return m; } } return monde.sols[0]; };
@@ -89,7 +89,7 @@ export class Partie extends Jeu {
   /** Vingt-quatre bananes, du sol jusqu'aux passerelles, toujours au-dessus d'un endroit où l'on peut se tenir. */
   semer() {
     const { monde, r } = this, l = [], P = monde.points, prendre = (n, test, ecart = 6.5) => { let k = 0; for (let i = 0; i < 900 && k < n; i++) { const q = P[Math.floor(r() * P.length)]; if (!test(q) || l.some(b => dist2(b, q) < ecart)) continue; l.push({ x: q.x, y: q.y + (q.sorte === 'champignon' ? 2.6 : .95), z: q.z, haut: q.sorte !== 'sol' }); k++; } };
-    prendre(4, q => q.o?.perchoir, 8); prendre(4, q => q.o?.pont, 6); prendre(5, q => q.o?.genre === 'branche' && !q.o.couche && q.y - q.o.t.y < 4.4); prendre(3, q => q.o?.roche || q.o?.genre === 'rocher'); prendre(3, q => q.sorte === 'champignon'); prendre(BANANES - l.length, q => q.sorte === 'sol' && !monde.mouille(q.x, q.z) && dist2(q, this.j.p) > 5, 5); this.bananes = l.map((b, i) => ({ ...b, i, prise: false, t: 0 })); this.cueillies = 0;
+    prendre(4, q => q.o?.perchoir, 8); prendre(4, q => q.o?.pont, 6); prendre(5, q => q.o?.genre === 'branche' ? !q.o.couche && q.y - q.o.t.y < 4.4 : q.o?.genre === 'bloc'); prendre(3, q => q.o?.roche || q.o?.genre === 'rocher'); prendre(3, q => q.sorte === 'champignon'); prendre(BANANES - l.length, q => q.sorte === 'sol' && !monde.mouille(q.x, q.z) && dist2(q, this.j.p) > 5, 5); this.bananes = l.map((b, i) => ({ ...b, i, prise: false, t: 0 })); this.cueillies = 0;
   }
 
   // ------------------------------------------------------------------ un pas de jeu

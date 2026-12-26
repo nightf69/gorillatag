@@ -2,7 +2,7 @@
 
 Un jeu de chat en 3D, dans le navigateur, vu par les yeux d'un gorille. Une caméra te filme et tes bras deviennent les siens : tu frappes le sol pour courir, tu tires sur les branches pour grimper, tu touches les autres de la main. L'idée vient de Gorilla Tag, qui se joue avec un casque VR. Ici, un téléphone suffit.
 
-Le terrain est un creux de forêt entouré de falaises : dix-neuf arbres où grimper, des passerelles, des lianes, une rivière. Six autres gorilles jouent avec toi. Seul, c'est l'ordinateur qui les mène. À plusieurs, chaque joueur prend la place d'un gorille, jusqu'à huit.
+Il y a quatre terrains. La combe est un creux de forêt entouré de falaises : dix-neuf arbres où grimper, des passerelles, des lianes, une rivière. La carrière est en pierre sciée, avec deux longs murs face à face. Les toits sont un quartier à la tombée de la nuit, plein de ruelles étroites autour d'un beffroi. L'échouage est un port à marée basse, avec un caboteur posé sur le sable et des caisses empilées. Six autres gorilles jouent avec toi. Seul, c'est l'ordinateur qui les mène. À plusieurs, chaque joueur prend la place d'un gorille, jusqu'à huit.
 
 ## Jouer
 
@@ -17,7 +17,7 @@ Dégage la place autour de toi avant de commencer : les bras partent vite, et lo
 
 Il faut un PC par joueur. L'un clique sur « Jouer à plusieurs », ouvre un salon et donne le code de cinq caractères aux autres, ou leur envoie le lien. Chacun choisit dans le salon s'il joue au clavier, avec son téléphone ou avec la caméra de son PC.
 
-Celui qui a ouvert le salon règle la partie : le jeu, la taille de la bande (de deux à huit gorilles) et ce que deviennent les places vides. Soit l'ordinateur les tient, soit elles restent vides. Avec une bande de sept et quatre amis, il y a donc trois gorilles de l'ordinateur, ou aucun.
+Celui qui a ouvert le salon règle la partie : le jeu, le terrain, la taille de la bande (de deux à huit gorilles) et ce que deviennent les places vides. Soit l'ordinateur les tient, soit elles restent vides. Avec une bande de sept et quatre amis, il y a donc trois gorilles de l'ordinateur, ou aucun.
 
 Le premier chat est un joueur, et il change à chaque manche. On peut aussi laisser l'ordinateur commencer. En balade, les vingt-quatre bananes sont pour tout le monde et celui qui en cueille le plus gagne.
 
@@ -31,6 +31,8 @@ Pour sauter, frappe des deux mains ensemble.
 
 Pour grimper, lève une main près d'un tronc, d'une branche ou d'un rebord : elle s'accroche. Tire vers le bas, tu montes ; recommence avec l'autre. Une main relevée lâche. Si tu finis la traction d'un coup sec, tu t'envoles.
 
+Pour t'éjecter d'un mur ou d'un tronc, accroche les deux mains, puis tire-les vers le bas ensemble, d'un coup sec. Tu pars à l'opposé, vers le haut, et ton regard se tourne dans le sens du vol. Dans une ruelle, le mur d'en face arrive aussitôt : accroche-toi, recommence, et tu montes en rebondissant de l'un à l'autre. Une main après l'autre, tu grimpes comme avant. En l'air, frapper des deux mains près d'un mur te repousse aussi. Chaque éjection fatigue un peu les mains.
+
 Tes mains tiennent sept secondes en tout, puis elles glissent. La barre en bas de l'écran montre ce qu'il te reste. Elle remonte dès que tu te poses.
 
 Pour tourner, penche le buste à droite ou à gauche. Le rond orange en bas de l'écran montre l'angle lu.
@@ -43,13 +45,13 @@ En contagion, un gorille est chat. Celui qu'il touche devient chat à son tour e
 
 En chat perché, il n'y a qu'un chat à la fois. Il passe le rôle en touchant quelqu'un. Un perchoir à la lanterne allumée te protège cinq secondes, puis elle s'éteint et il faut repartir. Celui qui a été chat le moins longtemps gagne.
 
-En balade, personne ne te poursuit. Vingt-quatre bananes sont cachées entre le sol et les passerelles, et ton meilleur temps est gardé dans le navigateur.
+En balade, personne ne te poursuit. Vingt-quatre bananes sont cachées entre le sol et les hauteurs, et ton meilleur temps est gardé dans le navigateur. Chaque terrain a ses records.
 
 L'orange désigne toujours un chat. Le vert menthe désigne un perchoir où tu es à l'abri.
 
 ## Au clavier
 
-Z ou flèche haut pour courir, et pour grimper face à un tronc. La souris pour regarder, ou les flèches gauche et droite. Q et D font un pas de côté avec la souris, et tournent sans elle. S pour reculer ou lâcher prise. Espace ou un clic pour sauter ; garde-le enfoncé pour t'accrocher et te hisser. P ou Échap met en pause, M coupe le son.
+Z ou flèche haut pour courir, et pour grimper face à un tronc. La souris pour regarder, ou les flèches gauche et droite. Q et D font un pas de côté avec la souris, et tournent sans elle. S pour reculer ou lâcher prise. Espace ou un clic pour sauter ; garde-le enfoncé pour t'accrocher et te hisser. Accroché à un mur, ou en l'air juste à côté, un nouvel appui t'éjecte. P ou Échap met en pause, M coupe le son.
 
 ## Ce que voit la caméra
 
@@ -69,6 +71,8 @@ La difficulté a été réglée avec un joueur simulé, au clavier. En contagion
 
 Le jeu à plusieurs a été essayé entre des navigateurs ouverts sur une même machine, de deux à huit joueurs, dans les trois jeux. Avec huit joueurs, le PC de l'hôte envoie environ 0,5 Mbit/s. Sur un réseau simulé, un gorille s'affiche 60 ms en retard sur un bon wifi et 200 ms sur une mauvaise liaison (90 à 170 ms de trajet, 8 % de pertes), soit un peu plus d'un mètre à la course. Il n'a pas été essayé entre deux maisons, ni à travers le relais.
 
+L'éjection et les trois terrains bâtis ont été essayés avec des bras calculés et des touches simulées. Avec les deux mains ensemble, le gorille s'éjecte trois fois de suite entre les murs de la carrière et arrive en haut, à huit mètres. Avec une main après l'autre, il grimpe sans s'éjecter. Le geste n'a pas été filmé, même avec un personnage 3D : c'est le plus incertain de tous avec le saut. Sur chaque terrain, quinze parties simulées, dans les trois jeux, se sont jouées sans gorille coincé. À plusieurs, les terrains ont été essayés à deux, sur une même machine.
+
 Le jeu n'a pas été mesuré sur une vraie carte graphique.
 
 ## Si le jeu rame
@@ -84,6 +88,8 @@ La vue à la première personne peut donner la nausée. Joue par courtes parties
 `?qualite=haute`, `moyenne`, `basse` ou `legere` fixe la qualité d'image.
 
 `?mode=perche&role=chat&niveau=difficile` prépare l'accueil. Les autres valeurs sont `contagion` et `balade`, `souris`, `facile` et `normal`.
+
+`?carte=carriere` choisit le terrain. Les autres sont `combe`, `toits` et `port`.
 
 `?salon=ABCDE` ouvre la page sur l'entrée de ce salon. C'est ce que contient le lien d'invitation.
 
@@ -103,7 +109,7 @@ Puis ouvre http://localhost:8000. La caméra du téléphone exige une adresse en
 
 ## Le code
 
-`js/main.js` tient les écrans, les entrées et la boucle. `joueur.js` contient toute la physique des mains : appuis, prises, tractions, envols. `partie.js` fait les règles, `bande.js` les autres gorilles et leurs chemins dans les arbres. `monde.js` décrit la forêt (arbres, passerelles, rochers), `decor.js` et `tas.js` la dessinent. `gorille.js` fait les personnages et tes bras, `eclats.js` les débris, `vue.js` la caméra, `rendu.js` l'image, `son.js` les bruits et la musique. `reglage.js` choisit la qualité d'image.
+`js/main.js` tient les écrans, les entrées et la boucle. `joueur.js` contient toute la physique des mains : appuis, prises, tractions, envols. `partie.js` fait les règles, `bande.js` les autres gorilles et leurs chemins dans les arbres. `monde.js` décrit la combe (arbres, passerelles, rochers) et tient les chocs, les prises et les chemins de tous les terrains ; `decor.js` et `tas.js` la dessinent. `cartes.js` décrit la carrière, les toits et l'échouage, `batis.js` les dessine. Pour ajouter un terrain, il faut une classe dans `cartes.js`, une entrée dans `CARTES`, une palette dans `batis.js` et deux boutons dans `index.html`. `gorille.js` fait les personnages et tes bras, `eclats.js` les débris, `vue.js` la caméra, `rendu.js` l'image, `son.js` les bruits et la musique. `reglage.js` choisit la qualité d'image.
 
 `pose.js` ouvre la webcam, `corps.js` transforme les points du corps en mains, `echauffement.js` enchaîne les gestes du début, `lien.js` relie le téléphone. `clavier.js` remue les mêmes mains que la caméra, avec des touches.
 
@@ -113,6 +119,6 @@ Puis ouvre http://localhost:8000. La caméra du téléphone exige une adresse en
 
 ## Sources
 
-La forêt, les gorilles et les textures sont faits par du code. Musiques et bruitages viennent d'enregistrements CC0 dont la liste est dans `sons/SOURCES.md`. Le jeu n'a aucun lien avec les auteurs de Gorilla Tag et ne reprend rien de leurs fichiers.
+Les terrains, les gorilles et les textures sont faits par du code. Musiques et bruitages viennent d'enregistrements CC0 dont la liste est dans `sons/SOURCES.md`. Le jeu n'a aucun lien avec les auteurs de Gorilla Tag et ne reprend rien de leurs fichiers ni de leurs terrains.
 
 Bibliothèques incluses dans `vendor/` : Three.js (MIT), MediaPipe Tasks Vision et ses modèles de pose (Apache 2.0), PeerJS (MIT), qrcode-generator de Kazuhiko Arase (MIT). Polices : Bagel Fat One et Atkinson Hyperlegible Next (SIL Open Font License 1.1).

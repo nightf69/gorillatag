@@ -15,7 +15,7 @@ export class Vue {
       const k = borne((j.vitesse - 4) / 5), f = mel(72, 80, k); this.fov = vers(this.fov, f, 4, dt); this.roulis = vers(this.roulis, -j.penche * .055, 7, dt); c.position.set(j.p.x, j.yVue, j.p.z); c.rotation.set(j.tangage, -j.cap, this.roulis, 'YXZ');
     } else {
       // un spectateur : il tourne lentement autour du gorille à suivre, plus près à la fin d'une partie
-      const fin = this.mode === 'fin', q = cible || this.monde.arbres[0], D = fin ? 3.6 : 5.2, H = fin ? 1.2 : 1.7, l = this.l ||= { x: q.x, y: q.y, z: q.z }, k = this.net ? 1 : 1 - Math.exp(-dt * (fin ? 2.5 : 2.2)); this.fov = fin ? 50 : 54; for (const i of ['x', 'y', 'z']) l[i] += (q[i] - l[i]) * k;
+      const fin = this.mode === 'fin', q = cible || this.monde.centre, D = fin ? 3.6 : 5.2, H = fin ? 1.2 : 1.7, l = this.l ||= { x: q.x, y: q.y, z: q.z }, k = this.net ? 1 : 1 - Math.exp(-dt * (fin ? 2.5 : 2.2)); this.fov = fin ? 50 : 54; for (const i of ['x', 'y', 'z']) l[i] += (q[i] - l[i]) * k;
       this.a = (this.a ?? .8) + dt * (fin ? .16 : .06); this.choix = (this.choix ?? 0) - dt;
       // un tronc ou une branche cache la scène : on prend l'angle libre le plus proche
       if ((this.net || this.choix < 0) && this.cache(l, this.a, D, H)) { this.choix = .8; for (let i = 1; i < 25; i++) { const a = this.a + (i & 1 ? 1 : -1) * Math.ceil(i / 2) * .2618; if (!this.cache(l, a, D, H)) { this.a = a; break; } } }

@@ -4,7 +4,7 @@ import { conf, nouveauCode, texteErreur } from './lien.js';
 import { NOMS } from './bande.js';
 
 const PRE = 'perche-salon-', SILENCE = 6, ATTENTE = 14;          // secondes sans nouvelles avant de couper ; secondes pour entrer
-export const VERSION = 1, PLACES = NOMS.length, LONG = 12;       // une place par gorille de la bande : son nom, sa couleur
+export const VERSION = 2, PLACES = NOMS.length, LONG = 12;       // une place par gorille de la bande : son nom, sa couleur
 export const propre = n => Array.from(String(n ?? '').replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').replace(/\s+/g, ' ').trim()).slice(0, LONG).join('');
 export const lireCode = t => { const m = String(t).match(/salon=([a-z0-9]{5})/i); return (m ? m[1] : String(t).replace(/[^a-z0-9]/gi, '')).toUpperCase().slice(0, 5); };
 /** Le relais de PeerJS sert quand deux box refusent de se parler directement. */
