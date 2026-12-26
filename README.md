@@ -2,7 +2,7 @@
 
 Un jeu de chat en 3D, dans le navigateur, vu par les yeux d'un gorille. Une caméra te filme et tes bras deviennent les siens : tu frappes le sol pour courir, tu tires sur les branches pour grimper, tu touches les autres de la main. L'idée vient de Gorilla Tag, qui se joue avec un casque VR. Ici, un téléphone suffit.
 
-Il y a quatre terrains. La combe est un creux de forêt entouré de falaises : dix-neuf arbres où grimper, des passerelles, des lianes, une rivière. La carrière est en pierre sciée, avec deux longs murs face à face. Les toits sont un quartier à la tombée de la nuit, plein de ruelles étroites autour d'un beffroi. L'échouage est un port à marée basse, avec un caboteur posé sur le sable et des caisses empilées. Six autres gorilles jouent avec toi. Seul, c'est l'ordinateur qui les mène. À plusieurs, chaque joueur prend la place d'un gorille, jusqu'à huit.
+Il y a cinq terrains. La combe est un creux de forêt entouré de falaises : dix-neuf arbres où grimper, des passerelles, des lianes, une rivière. La carrière est en pierre sciée, avec deux longs murs face à face. Les toits sont un quartier à la tombée de la nuit, plein de ruelles étroites autour d'un beffroi. L'échouage est un port à marée basse, avec un caboteur posé sur le sable et des caisses empilées. Les backrooms sont un labyrinthe de pièces vides au papier peint jaune, sous des néons qui bourdonnent ; le faux plafond a des trous, et l'on court aussi au-dessus. Six autres gorilles jouent avec toi. Seul, c'est l'ordinateur qui les mène. À plusieurs, chaque joueur prend la place d'un gorille, jusqu'à huit.
 
 ## Jouer
 
@@ -51,7 +51,11 @@ L'orange désigne toujours un chat. Le vert menthe désigne un perchoir où tu e
 
 ## Au clavier
 
-Z ou flèche haut pour courir, et pour grimper face à un tronc. La souris pour regarder, ou les flèches gauche et droite. Q et D font un pas de côté avec la souris, et tournent sans elle. S pour reculer ou lâcher prise. Espace ou un clic pour sauter ; garde-le enfoncé pour t'accrocher et te hisser. Accroché à un mur, ou en l'air juste à côté, un nouvel appui t'éjecte. P ou Échap met en pause, M coupe le son.
+Z ou flèche haut pour courir, et pour grimper face à un tronc. La souris pour regarder, ou les flèches gauche et droite. Q et D font un pas de côté avec la souris, et tournent sans elle. S pour reculer, ou pour lâcher prise.
+
+Espace pour sauter. Garde le clic enfoncé pour t'accrocher à un tronc, un mur, une branche ou un rebord : relâche-le et tu lâches. Sans clic, tu ne t'accroches jamais. Accroché, Z te fait grimper et Espace te lance : par-dessus le bord s'il est à portée, à l'opposé du mur sinon. En l'air juste à côté d'un mur, Espace t'éjecte aussi, sans clic. Sans souris, la touche E remplace le clic.
+
+P ou Échap met en pause, M coupe le son.
 
 ## Ce que voit la caméra
 
@@ -71,7 +75,7 @@ La difficulté a été réglée avec un joueur simulé, au clavier. En contagion
 
 Le jeu à plusieurs a été essayé entre des navigateurs ouverts sur une même machine, de deux à huit joueurs, dans les trois jeux. Avec huit joueurs, le PC de l'hôte envoie environ 0,5 Mbit/s. Sur un réseau simulé, un gorille s'affiche 60 ms en retard sur un bon wifi et 200 ms sur une mauvaise liaison (90 à 170 ms de trajet, 8 % de pertes), soit un peu plus d'un mètre à la course. Il n'a pas été essayé entre deux maisons, ni à travers le relais.
 
-L'éjection et les trois terrains bâtis ont été essayés avec des bras calculés et des touches simulées. Avec les deux mains ensemble, le gorille s'éjecte trois fois de suite entre les murs de la carrière et arrive en haut, à huit mètres. Avec une main après l'autre, il grimpe sans s'éjecter. Le geste n'a pas été filmé, même avec un personnage 3D : c'est le plus incertain de tous avec le saut. Sur chaque terrain, quinze parties simulées, dans les trois jeux, se sont jouées sans gorille coincé. À plusieurs, les terrains ont été essayés à deux, sur une même machine.
+L'éjection et les quatre terrains bâtis ont été essayés avec des bras calculés et des touches simulées. Avec les deux mains ensemble, le gorille s'éjecte trois fois de suite entre les murs de la carrière et arrive en haut, à huit mètres. Avec une main après l'autre, il grimpe sans s'éjecter. Le geste n'a pas été filmé, même avec un personnage 3D : c'est le plus incertain de tous avec le saut. Sur chaque terrain, quinze parties simulées, dans les trois jeux, se sont jouées sans gorille coincé. À plusieurs, les terrains ont été essayés à deux, sur une même machine.
 
 Le jeu n'a pas été mesuré sur une vraie carte graphique.
 
@@ -89,7 +93,7 @@ La vue à la première personne peut donner la nausée. Joue par courtes parties
 
 `?mode=perche&role=chat&niveau=difficile` prépare l'accueil. Les autres valeurs sont `contagion` et `balade`, `souris`, `facile` et `normal`.
 
-`?carte=carriere` choisit le terrain. Les autres sont `combe`, `toits` et `port`.
+`?carte=carriere` choisit le terrain. Les autres sont `combe`, `toits`, `port` et `backrooms`.
 
 `?salon=ABCDE` ouvre la page sur l'entrée de ce salon. C'est ce que contient le lien d'invitation.
 
@@ -109,7 +113,7 @@ Puis ouvre http://localhost:8000. La caméra du téléphone exige une adresse en
 
 ## Le code
 
-`js/main.js` tient les écrans, les entrées et la boucle. `joueur.js` contient toute la physique des mains : appuis, prises, tractions, envols. `partie.js` fait les règles, `bande.js` les autres gorilles et leurs chemins dans les arbres. `monde.js` décrit la combe (arbres, passerelles, rochers) et tient les chocs, les prises et les chemins de tous les terrains ; `decor.js` et `tas.js` la dessinent. `cartes.js` décrit la carrière, les toits et l'échouage, `batis.js` les dessine. Pour ajouter un terrain, il faut une classe dans `cartes.js`, une entrée dans `CARTES`, une palette dans `batis.js` et deux boutons dans `index.html`. `gorille.js` fait les personnages et tes bras, `eclats.js` les débris, `vue.js` la caméra, `rendu.js` l'image, `son.js` les bruits et la musique. `reglage.js` choisit la qualité d'image.
+`js/main.js` tient les écrans, les entrées et la boucle. `joueur.js` contient toute la physique des mains : appuis, prises, tractions, envols. `partie.js` fait les règles, `bande.js` les autres gorilles et leurs chemins dans les arbres. `monde.js` décrit la combe (arbres, passerelles, rochers) et tient les chocs, les prises et les chemins de tous les terrains ; `decor.js` et `tas.js` la dessinent. `cartes.js` décrit la carrière, les toits, l'échouage et les backrooms ; `batis.js` dessine les trois premiers, `backrooms.js` le dernier. Pour ajouter un terrain, il faut une classe dans `cartes.js`, une entrée dans `CARTES`, une palette dans `batis.js` et deux boutons dans `index.html`. `gorille.js` fait les personnages et tes bras, `eclats.js` les débris, `vue.js` la caméra, `rendu.js` l'image, `son.js` les bruits et la musique. `reglage.js` choisit la qualité d'image.
 
 `pose.js` ouvre la webcam, `corps.js` transforme les points du corps en mains, `echauffement.js` enchaîne les gestes du début, `lien.js` relie le téléphone. `clavier.js` remue les mêmes mains que la caméra, avec des touches.
 

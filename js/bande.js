@@ -48,7 +48,7 @@ export class Singe {
     if (m && m !== this.noeud) this.route(moi, m); else if (!m) { this.chemin = []; const l = this.noeud.v.map(l => [l, Math.min(...C.map(x => x.t[l.b.i]))]).sort((a, b) => b[1] - a[1])[0]; if (l) this.chemin = [l[0]]; }
   }
   /** Sur le même bloc que lui : de là-haut, on court droit dessus. */
-  memeToit(q) { const o = this.support; return o?.genre === 'bloc' && q.support === o && Math.abs(q.p.y - this.p.y) < 1; }
+  memeToit(q) { const o = this.support; return o?.genre === 'bloc' && Math.abs(q.p.y - this.p.y) < 1 && (q.support === o || !!(o.dalles && q.support?.dalles) && this.monde.pave(this.p, q.p, o.y)); }
   flaner(T) { const P = this.monde.points; for (let i = 0; i < 12; i++) { const q = P[Math.floor(this.r() * P.length)]; if (q.sorte !== 'champignon' && T.t[q.i] < 9 && T.t[q.i] > 1.5) { this.flane = true; this.route(T, q); return; } } }
 
   // ------------------------------------------------------------------ bouger

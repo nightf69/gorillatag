@@ -1,4 +1,4 @@
-// Les terrains où jouer. La combe est dans monde.js ; ici, trois lieux bâtis, faits de blocs à murs droits et de couloirs étroits où l'on s'éjecte d'un mur à l'autre.
+// Les terrains où jouer. La combe est dans monde.js ; ici, quatre lieux bâtis, faits de blocs à murs droits et de couloirs étroits où l'on s'éjecte d'un mur à l'autre.
 import { Monde } from './monde.js';
 import { borne, doux } from './outils.js';
 
@@ -128,12 +128,87 @@ class Port extends Bati {
   dalle(x, z) { return Math.round(this.b.fbm(x * .05 + 7, z * .05, 3) * 8) / 10; }
 }
 
+// ------------------------------------------------------------------ les backrooms
+/** Le plan, case par case : 16 x 16 cases de 4 m, du nord au sud et d'ouest en est.
+ *  V : ce qui sépare deux cases voisines d'une même rangée. H : ce qui sépare une rangée de la précédente. # mur, = cloison basse, D porte.
+ *  O : les cases sans faux plafond, d'où l'on passe aux combles. */
+const V = [
+  ' #  D= =  # #  ', '# # # = = D   #', ' # ###  = #   D', '# # D = #     #', ' # ##   = # #  ', '# # #     ## # ', '   #          #', '    #     #D =#',
+  ' # #D     D #  ', '          ## # ', '#  #D       #  ', ' = ##     # #  ', '  # D  #  ##   ', '# # #     DD   ', '  D #     ##   ', ' #     =       '];
+const H = [
+  '                ', ' # #  ==  =D### ', '  # #=  ==      ', '#  #  == #     #', ' #  #=  = =#DD# ', '# #  ##  ## #  #', ' # #       # #D ', ' #D##      ## # ',
+  ' #D##      # #D#', '#D##        ## #', ' ## #      #  # ', '#D##D      D## #', '  # ##D  D# ##D#', 'D# #            ', ' = =  #  #      ', '# # #      =    '];
+const O = [
+  '    o           ', ' o              ', '       oo   oo  ', '   o        oo  ', '                ', 'o     oooo     o', '      oooo      ', '      oooo  oo  ',
+  '  o   oooo      ', '      oooo     o', '                ', '                ', ' o              ', '             oo ', '   o   oo    oo ', '                '];
+const PIECE = 4, BORD = 32, FAUX = 4.2, DALLE = 4.7, HAUT = 9.6, BASSIN2 = [20, -22, 6.6, 4.6];
+/** Des pièces vides, du papier peint jaune, des néons. Le faux plafond a des trous : au-dessus, des combles où l'on court sur les dalles. */
+class Backrooms extends Bati {
+  planter() { super.planter(); this.interieur = true; this.toit = HAUT; return []; }
+  get cotes() { return [[0, BORD], [Math.PI / 2, BORD], [Math.PI, BORD], [-Math.PI / 2, BORD]]; }
+  /** Vrai si la case (i, j) n'a pas de faux plafond. */
+  ouvert(i, j) { return O[j]?.[i] === 'o'; }
+  /** Distance au bord de la salle inondée : négative dedans. */
+  bain(x, z) { return Math.max(Math.abs(x - BASSIN2[0]) - BASSIN2[2], Math.abs(z - BASSIN2[1]) - BASSIN2[3]); }
+  ru(x, z) { return Math.max(0, this.bain(x, z) + 1.35); }
+  sol(x, z) { return -doux(.9, -.5, this.bain(x, z)) * .55; }
+  eau() { return -.2; }
+  /** Les points du sol au milieu des cases et des passages, pour que chaque porte soit une étape. */
+  quadrillage() { const l = []; for (let z = -30; z <= 30; z += 2) for (let x = -30; x <= 30; x += 2) l.push([x, z]); return { l, long: 2.9 }; }
+
+  /** Un pan de mur, d'un point à l'autre. */
+  pan(ax, az, bx, bz, y, plus = {}) { const l = Math.hypot(bx - ax, bz - az) / 2, droit = ax === bx; return this.bloc((ax + bx) / 2, (az + bz) / 2, droit ? .2 : l, droit ? l : .2, y, 0, { sorte: 'papier', matiere: 'bois', ...plus }); }
+  /** Les murs d'une ligne du plan : les cases qui se suivent ne font qu'un pan. lire(k) : le signe ; couvert(k) : un plafond d'un côté au moins. */
+  ligne(fixe, debout, lire, couvert) {
+    const pan = (a, b, y, plus) => debout ? this.pan(fixe, a, fixe, b, y, plus) : this.pan(a, fixe, b, fixe, y, plus), bouts = []; const mur = (a, b, nu) => { const d = bouts.at(-1); if (d && d.b === a && d.nu === nu) d.b = b; else bouts.push({ a, b, nu }); };
+    for (let k = 0; k < 16; k++) { const s = lire(k), a = -BORD + PIECE * k, nu = couvert(k), rien = i => i < 0 || i > 15 || lire(i) === ' ';
+      const g = a - (rien(k - 1) ? .19 : 0), d = a + PIECE + (rien(k + 1) ? .19 : 0); // un bout libre avance jusqu'au coin
+      if (s === '#') mur(g, d, nu); else if (s === '=') pan(g, d, 2.1, { sorte: 'cloison' }); else if (s === 'D') { mur(g, a + 1.05, nu); mur(a + 2.95, d, nu); pan(a + 1.05, a + 2.95, DALLE, { bas: 2.7, nu, linteau: true }); this.portes.push({ x: debout ? fixe : a + 2, z: debout ? a + 2 : fixe, debout }); } }
+    for (const { a, b, nu } of bouts) pan(a, b, DALLE, { nu });
+  }
+  /** Le mur le plus proche de (x, z), pour y accrocher un perchoir à la hauteur y. */
+  etagere(x, z, y) {
+    let m = null, s = 3; for (const o of this.blocs) { if (o.a || o.lx > .3 && o.lz > .3 || o.y < y + .5 || o.bas > y - .5) continue; const k = o.lx < o.lz ? x > o.x ? 0 : 2 : z > o.z ? 1 : 3, long = k & 1 ? x - o.x : z - o.z, l = k & 1 ? o.lx : o.lz, d = Math.abs(k & 1 ? z - o.z : x - o.x); if (Math.abs(long) < l && d < s) { s = d; m = [o, k, k === 1 || k === 2 ? -long : long]; } }
+    if (m) this.perchoir(m[0], m[1], y, m[2]);
+  }
+  poser() {
+    this.portes = []; const bois = { matiere: 'bois' };
+    // le Pilier, au milieu de la grande salle : il monte jusqu'en haut
+    const P = this.bloc(0, 0, 1.4, 1.4, HAUT, 0, { ...bois, sorte: 'poteau', nu: true }); this.milieu(P, 2);
+    for (let e = 0; e < 15; e++) this.ligne(-28 + 4 * e, true, j => V[j][e], j => !this.ouvert(e, j) || !this.ouvert(e + 1, j)); for (let j = 1; j < 16; j++) this.ligne(-BORD + 4 * j, false, i => H[j][i], i => !this.ouvert(i, j - 1) || !this.ouvert(i, j));
+    // le faux plafond : les cases couvertes, réunies en grandes dalles
+    const pris = O.map(() => Array(16).fill(false)), libre = (i, j) => i < 16 && j < 16 && !pris[j][i] && !this.ouvert(i, j);
+    for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { if (!libre(i, j)) continue; let w = 1, h = 1; while (libre(i + w, j)) w++; while (Array.from({ length: w }, (_, k) => libre(i + k, j + h)).every(Boolean)) h++; for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) pris[j + b][i + a] = true; const [x0, x1, z0, z1] = [i, i + w, j, j + h].map((c, n) => Math.max(.3 - BORD, Math.min(BORD - .3, -BORD + c * PIECE + (n & 1 ? .2 : -.2)))); this.bloc((x0 + x1) / 2, (z0 + z1) / 2, (x1 - x0) / 2, (z1 - z0) / 2, DALLE, 0, { ...bois, bas: FAUX, sorte: 'dallage', dalles: true }); }
+    // des poteaux carrés, du sol au toit
+    for (const [x, z] of [[-8.75, -6], [8.75, -6], [-8.75, 2], [8.75, 2], [-4, 12], [4, 12], [-8, 20], [8, 20], [-8, 28], [8, 28]]) this.bloc(x, z, .45, .45, HAUT, 0, { ...bois, sorte: 'poteau', nu: true });
+    // l'escalier qui ne mène à rien, sinon aux combles
+    [[18, 26, .95], [18, 22, 1.9], [22, 22, 2.85], [26, 22, 3.8]].forEach(([x, z, y]) => this.bloc(x, z, 1.8, 1.96, y, 0, { ...bois, sorte: 'marche' }));
+    for (const [x, z, h] of [[15.4, -24.6, .55], [18.2, -21.4, .9], [22.6, -23.4, 1.3], [24.8, -19.4, .55]]) this.bloc(x, z, .9, .9, h, 0, { ...bois, sorte: 'marche' });
+    // ce qu'on a oublié en partant : des bureaux, des classeurs
+    for (const [x, z, a] of [[-9.6, -30.8, 0], [-1.4, -30.7, .06], [5.4, -26.6, Math.PI / 2], [-5.4, -21.4, .1], [9.4, -17, -.05], [2.6, -18.8, 0], [-29, 25.2, Math.PI / 2], [-14, 15.3, 0], [30.6, 13.6, Math.PI / 2]]) this.bloc(x, z, .85, .42, .78, a, { ...bois, bas: -.5, sorte: 'bureau' });
+    for (const [x, z, a] of [[-11.3, -21, 0], [-2.6, -14.9, .1], [10.9, -29, 0], [-30.9, -20, 0], [-18.8, 6.9, .1], [30.9, -1, 0], [-10.8, 30.9, .2], [13, 13, 0]]) this.bloc(x, z, .42, .36, 1.35, a, { matiere: 'metal', bas: -.5, sorte: 'classeur' });
+    // en haut : des murs bruts face à face, des gaines d'aération, des armoires électriques
+    const b = { matiere: 'roche', bas: DALLE - .1, sorte: 'beton' }, g = { matiere: 'metal', bas: DALLE - .1, sorte: 'gaine' };
+    for (const [x, z, lx, lz, y] of [[-14.4, -21, .3, 6, 8.4], [-10.6, -21, .3, 6, 8.4], [-3, 17.4, 7, .3, 8.4], [-3, 21.2, 7, .3, 8.4], [21.6, 6.4, .3, 4.6, 8], [25.2, 6.4, .3, 4.6, 8], [12, -27.6, .3, 4, 7.4], [-24, 27.8, .3, 3.6, 7.4]]) this.bloc(x, z, lx, lz, y, 0, b);
+    for (const [x, z, lx, lz, y] of [[-20, -30.4, 9, .6, 5.9], [14.2, 1, .6, 9, 5.8], [-26.4, 7.4, .6, 7, 5.9], [12, 30.4, 14, .6, 5.8], [4, -14.6, 7, .6, 5.9], [29.4, -20, .6, 6, 5.9]]) this.bloc(x, z, lx, lz, y, 0, g);
+    for (const [x, z] of [[-18.6, -9], [17.8, 14.6], [-30.8, 22], [25, -13.4], [-11, 12.6]]) this.bloc(x, z, .75, .5, 6.9, 0, { ...g, sorte: 'armoire' });
+    // autour du Pilier : un palier, et des passerelles vers les quatre bords de la salle
+    for (const k of [0, 1, 2, 3]) this.corniche(P, k, DALLE, 0, 2.45, .55, bois); this.corniche(P, 1, 2.3, 0, 1.4, .55, bois); this.corniche(P, 3, 2.3, 0, 1.4, .55, bois); this.pont(-8.1, 0, -2.3, 0, DALLE); this.pont(2.3, 0, 8.1, 0, DALLE); this.pont(0, 2.3, 0, 8.1, DALLE); this.pont(0, -12.1, 0, -2.3, DALLE);
+    this.perchoir(P, 0, 2.5, 0); this.perchoir(P, 2, 7.1, 0); for (const [x, z, y] of [[-12.6, -25.8, 2.5], [-18, 3.4, 2.4], [-20.6, 22, 2.5], [-6, 23.4, 2.4], [16.7, 18, 2.5], [20.7, 2, 2.4], [27.3, -18, 2.6], [11.3, -22, 2.4], [-15, -21, 7], [-3, 22, 7], [26, 6.4, 6.9]]) this.etagere(x, z, y);
+    for (const [x, z] of [[-5.4, -8.4], [5.4, 4.6], [21.6, -20], [-22, 1.4]]) this.corde(x, z, HAUT - .3, x, z);
+    for (const [x, z] of [[-26, -26], [-14, -30.2], [-30, -10], [-26, 18], [0, 26], [30.2, 6], [30.2, -10.4], [5.4, -4.6], [0, -22]]) this.rebond(x, z, 1.1, .92);
+  }
+}
+
 /** Le soir de la combe est dans rendu.js. Mêmes réglages ici, terrain par terrain. */
 const MIDI = { azimut: -.75, hauteur: .92, zen: [.16, .40, .72], mil: [.42, .66, .84], hor: [.90, .86, .74], halo: [1, .86, .62], soleil: [1, .92, .76], force: 5.6, ciel: [.62, .74, .86], sol: [.52, .43, .28], amb: 1.9, brume: .0085, expo: .74, halo2: 2.0, fond: [.60, .56, .48], nuage: [1.10, 1.08, 1.02] };
 const NUIT = { azimut: .9, hauteur: .78, zen: [.030, .055, .165], mil: [.10, .13, .34], hor: [.52, .30, .42], halo: [.36, .42, .62], soleil: [.58, .70, 1], force: 2.7, ciel: [.34, .42, .82], sol: [.36, .24, .24], amb: 2.5, brume: .0105, expo: 1.12, halo2: 1.15, fond: [.34, .34, .52], nuage: [.40, .34, .52], disque: .30 };
 const AUBE = { azimut: 2.35, hauteur: .46, zen: [.24, .42, .56], mil: [.58, .66, .70], hor: [1.0, .74, .60], halo: [1, .62, .46], soleil: [1, .78, .62], force: 5.0, ciel: [.62, .72, .80], sol: [.44, .38, .34], amb: 2.1, brume: .0150, expo: .82, halo2: 1.8, fond: [.56, .58, .62], nuage: [1.15, .94, .86] };
+/** Un plafonnier partout, aucun soleil : la lumière tombe droit, et la brume a la couleur des murs. */
+const NEON = { azimut: 0, hauteur: 1.565, zen: [.30, .25, .11], mil: [.40, .33, .15], hor: [.52, .43, .20], halo: [0, 0, 0], soleil: [1, .95, .74], force: 1.5, ciel: [1, .95, .76], sol: [.80, .70, .42], amb: 2.2, brume: .018, expo: .98, halo2: 1.5, fond: [.62, .60, .56], nuage: [.4, .33, .15], disque: 0 };
 export const CARTES = {
   combe: { nom: 'La combe', aide: 'Une forêt entre des falaises, pour grimper et se balancer.', Monde },
   carriere: { nom: 'La carrière', aide: 'De la pierre sciée et des murs face à face, pour rebondir de l’un à l’autre.', Monde: Carriere, ambiance: MIDI },
   toits: { nom: 'Les toits', aide: 'Des ruelles à la tombée de la nuit, des toits de zinc et un beffroi.', Monde: Toits, ambiance: NUIT },
-  port: { nom: 'L’échouage', aide: 'Un port à marée basse : un caboteur sur le sable, des caisses empilées, une grue.', Monde: Port, ambiance: AUBE } };
+  port: { nom: 'L’échouage', aide: 'Un port à marée basse : un caboteur sur le sable, des caisses empilées, une grue.', Monde: Port, ambiance: AUBE },
+  backrooms: { nom: 'Les backrooms', aide: 'Des couloirs jaunes sous les néons. Cherche les trous du plafond : on court aussi au-dessus.', Monde: Backrooms, ambiance: NEON } };
