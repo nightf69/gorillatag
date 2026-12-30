@@ -7,8 +7,8 @@ export const PAS = [
   { court: 'Droit', titre: 'Tiens-toi droit', aide: 'Bras le long du corps, sans bouger. C’est ta position de départ.', secours: 'Reste immobile une seconde.' },
   { court: 'Courir', titre: 'Frappe le sol, une main après l’autre', aide: 'Monte la main devant toi, puis rabats-la d’un coup. Chaque coup te pousse en avant.', secours: 'Monte la main jusqu’à l’épaule, puis descends-la vite.', fois: 6 },
   { court: 'Sauter', titre: 'Frappe des deux mains ensemble', aide: 'Monte les deux mains, rabats-les en même temps : tu sautes.', secours: 'Les deux mains doivent descendre au même moment, d’un coup sec.', fois: 2 },
-  { court: 'Tourner à droite', titre: 'Penche le buste à droite', aide: 'Plus tu te penches, plus ton gorille tourne vite.', secours: 'Penche les épaules : la tête seule ne compte pas.', dur: .7, lu: C => C.vire > .3 },
-  { court: 'Tourner à gauche', titre: 'Penche le buste à gauche', aide: 'La même chose de l’autre côté.', secours: 'Penche les épaules : la tête seule ne compte pas.', dur: .7, lu: C => C.vire < -.3 },
+  { court: 'Tourner à droite', titre: 'Penche le buste à droite', aide: 'Plus tu te penches, plus ton gorille tourne vite.', secours: 'Penche les épaules : la tête seule tourne le regard, pas le gorille.', dur: .7, lu: C => C.vire > .3 },
+  { court: 'Tourner à gauche', titre: 'Penche le buste à gauche', aide: 'La même chose de l’autre côté.', secours: 'Penche les épaules : la tête seule tourne le regard, pas le gorille.', dur: .7, lu: C => C.vire < -.3 },
   { court: 'Grimper', titre: 'Grimpe devant toi', aide: 'Lève une main : elle s’accroche. Tire vers le bas, puis recommence avec l’autre.', secours: 'Lève la main au-dessus de l’épaule, puis descends-la jusqu’à la hanche.' },
   { court: 'S’éjecter', titre: 'Éjecte-toi des deux mains', aide: 'Accroche les deux mains, puis tire-les vers le bas ensemble, d’un coup sec. Tu pars en arrière et ton regard se retourne.', secours: 'Les deux mains doivent être accrochées avant de tirer, et descendre au même moment.', fois: 1 }];
 export class Echauffement {

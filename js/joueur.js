@@ -14,10 +14,12 @@ const FRAPPE = 1.15, PLEINE = 5.4;              // vitesse de la main, en longue
 /** Une paroi debout, d'où l'on peut s'éjecter : tronc, mur, rocher, falaise. */
 const paroi = q => !!q && Math.hypot(q.nx, q.nz) > .6 && !['branche', 'plancher', 'liane', 'champignon'].includes(q.o?.genre);
 
+const DROITE = { lacet: 0, tangage: 0, roulis: 0 }; // la tête, par rapport au corps
+
 export class Joueur {
   constructor(monde) { this.monde = monde; this.p = { x: 0, y: 0, z: 0 }; this.v = { x: 0, y: 0, z: 0 }; this.ev = []; this.mains = [0, 1].map(i => ({ i, cote: i ? 1 : -1, o: { x: 0, y: -1, z: 0 }, v: { x: 0, y: 0, z: 0 }, w: { x: 0, y: 0, z: 0 }, etat: 'libre', q: null, repos: 0, armee: false, tF: -9, tT: -9, ferme: 0 })); this.placer(0, 10, 0); }
   placer(x, z, cap, y = null) {
-    Object.assign(this.p, { x, z, y: (y ?? this.monde.sol(x, z)) + YEUX }); Object.assign(this.v, { x: 0, y: 0, z: 0 }); this.cap = cap; this.tangage = 0; this.yVue = this.p.y; this.sol = true; this.support = null; this.t = 0; this.tAir = 0; this.tLache = -9; this.lente = 0; this.gel = 0; this.parcouru = 0; this.hautMax = 0; this.sautMax = 0; this.y0 = this.p.y; this.ev.length = 0; this.liane = null; this.penche = 0; this.force = 1; this.epuise = this.sansPrise = false; this.fuite = null; this.demi = null; this.tHisse = -9; this.vise = null; this.hauteurSol = 0; this.ejections = 0;
+    Object.assign(this.p, { x, z, y: (y ?? this.monde.sol(x, z)) + YEUX }); Object.assign(this.v, { x: 0, y: 0, z: 0 }); this.cap = cap; this.tangage = 0; this.tete = DROITE; this.yVue = this.p.y; this.sol = true; this.support = null; this.t = 0; this.tAir = 0; this.tLache = -9; this.lente = 0; this.gel = 0; this.parcouru = 0; this.hautMax = 0; this.sautMax = 0; this.y0 = this.p.y; this.ev.length = 0; this.liane = null; this.penche = 0; this.force = 1; this.epuise = this.sansPrise = false; this.fuite = null; this.demi = null; this.tHisse = -9; this.vise = null; this.hauteurSol = 0; this.ejections = 0;
     for (const m of this.mains) { m.etat = 'libre'; m.q = null; m.armee = false; m.repos = 0; }
   }
   get f() { return { x: Math.sin(this.cap), z: -Math.cos(this.cap) }; }
@@ -28,9 +30,9 @@ export class Joueur {
   get vitesse() { return Math.hypot(this.v.x, this.v.z); }
   dire(t, plus) { this.ev.push({ t, ...plus }); }
 
-  /** Un pas de calcul. E : { mains: [{x,y,z}, {x,y,z}] en longueurs de bras depuis l'épaule, vire: -1..1, lacet, tangage, dir : direction de la poussée par rapport au regard, mou : les mains se posent sans frapper, prend : faux tant que rien ne doit s'accrocher (clavier) } */
+  /** Un pas de calcul. E : { mains: [{x,y,z}, {x,y,z}] en longueurs de bras depuis l'épaule, vire: -1..1, lacet, tangage, tete : { lacet, tangage, roulis } ajoutés au regard sans changer la course, dir : direction de la poussée par rapport au regard, mou : les mains se posent sans frapper, prend : faux tant que rien ne doit s'accrocher (clavier) } */
   pas(dt, E) {
-    this.t += dt; const { p, v, monde } = this; if (this.gel > 0) this.gel -= dt; const fige = this.gel > 0; this.mou = E.mou; this.coup = E.coup; const passe = this.t - this.tHisse < .55; this.serrees = E.prend === true && !passe; this.ouvertes = E.prend === false || E.prend && passe; // en passant un bord, clic tenu, on ne se raccroche pas au rebord
+    this.t += dt; const { p, v, monde } = this; if (this.gel > 0) this.gel -= dt; const fige = this.gel > 0; this.mou = E.mou; this.tete = E.tete || DROITE; this.coup = E.coup; const passe = this.t - this.tHisse < .55; this.serrees = E.prend === true && !passe; this.ouvertes = E.prend === false || E.prend && passe; // en passant un bord, clic tenu, on ne se raccroche pas au rebord
     if (E.souris) this.demi = null;
     this.cap += (Math.sign(E.vire || 0) * Math.abs(E.vire || 0) ** 1.25 * 2.5 + 0) * dt + (E.lacet || 0); this.penche = vers(this.penche, E.vire || 0, 7, dt);
     if (this.demi !== null) { const e = ecart(this.cap, this.demi); this.cap += borne(e * 9, -7.5, 7.5) * dt; if (Math.abs(e) < .04) this.demi = null; } // après une éjection, le regard suit le vol
