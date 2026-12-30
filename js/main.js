@@ -100,8 +100,8 @@ function reperer(q) {
 }
 let dernierPas = new Map();
 function bruits() {
-  const e = ou(), va = !enPause && (e === 'jeu' || e === 'fin' || e === 'calibrage'); son.ambiance(va ? { v: demo || vue.mode !== 'jeu' ? 0 : Math.hypot(J.v.x, J.v.y * .6, J.v.z), chute: -J.v.y, haut: J.pieds - M.sol(J.p.x, J.p.z), eau: M.ru(J.p.x, J.p.z), peur: e === 'jeu' ? peur : 0, foret: M.nature, neon: !!M.interieur } : {}, va); if (!va || demo) return;
-  for (const s of P.singes) { const n = Math.floor(s.dist / .95); if (dernierPas.get(s) === n) continue; dernierPas.set(s, n); if (s.allure !== 'course') continue; const dx = s.p.x - J.p.x, dz = s.p.z - J.p.z, d = Math.hypot(dx, s.p.y - J.p.y, dz); if (d < 14) son.pas(d, (dx * Math.cos(J.cap) + dz * Math.sin(J.cap)) / Math.max(1, d)); }
+  const e = ou(), va = !enPause && (e === 'jeu' || e === 'fin' || e === 'calibrage'); son.ambiance(va ? { v: demo || vue.mode !== 'jeu' ? 0 : Math.hypot(J.v.x, J.v.y * .6, J.v.z), chute: -J.v.y, haut: J.pieds - M.sol(J.p.x, J.p.z), eau: M.ru(J.p.x, J.p.z), peur: e === 'jeu' ? peur : 0, foret: M.nature, neon: !!M.interieur } : {}, va); if (!va || demo) return; const oreille = J.cap + vue.tete.lacet;
+  for (const s of P.singes) { const n = Math.floor(s.dist / .95); if (dernierPas.get(s) === n) continue; dernierPas.set(s, n); if (s.allure !== 'course') continue; const dx = s.p.x - J.p.x, dz = s.p.z - J.p.z, d = Math.hypot(dx, s.p.y - J.p.y, dz); if (d < 14) son.pas(d, (dx * Math.cos(oreille) + dz * Math.sin(oreille)) / Math.max(1, d)); }
 }
 let al = '', alT = 0; function alerte(m, d = 5000) { $('h-alerte').textContent = al = fr(m); clearTimeout(alT); alT = setTimeout(() => { if (al) $('h-alerte').textContent = al = ''; }, d); }
 const mot = $('mot'), grand = $('grand'), poser = (el, t, s) => { el.textContent = fr(t); if (s) { const x = document.createElement('small'); x.textContent = fr(s); el.append(x); } relancer(el); }, dire = (t, d = 1.5, s = '', cl = '') => { if (isNaN(t)) $('lieu').classList.remove('va'); grand.className = cl; grand.style.setProperty('--d', d + 's'); poser(grand, t, s); }, lancerMot = (t, s = '') => poser(mot, t, s);
@@ -176,7 +176,7 @@ function verdict(r) {
 const touches = {}, T = {}; let capture = false, clic = false;
 /** Les mains à cet instant : celles que lit la caméra, ou celles que le clavier remue. */
 function entrees(dt) {
-  if (P.fini) return REPOS; if (filme()) return { mains: C.mains, vire: C.vire }; const k = (...l) => l.some(c => touches[c]); T.avant = k('ArrowUp', 'KeyW', 'KeyZ'); T.arriere = k('ArrowDown', 'KeyS'); T.gauche = k('KeyA', 'KeyQ'); T.droite = k('KeyD'); T.tourneG = k('ArrowLeft'); T.tourneD = k('ArrowRight'); T.saut = k('Space'); T.prend = clic || k('KeyE'); return KB.lire(dt, T, J, capture);
+  if (P.fini) return REPOS; if (filme()) return { mains: C.mains, vire: C.vire, tete: C.tete }; const k = (...l) => l.some(c => touches[c]); T.avant = k('ArrowUp', 'KeyW', 'KeyZ'); T.arriere = k('ArrowDown', 'KeyS'); T.gauche = k('KeyA', 'KeyQ'); T.droite = k('KeyD'); T.tourneG = k('ArrowLeft'); T.tourneD = k('ArrowRight'); T.saut = k('Space'); T.prend = clic || k('KeyE'); return KB.lire(dt, T, J, capture);
 }
 let vuAl = ''; function surveiller() {
   const vieux = performance.now() - dernierPoint; if (vieux > 600) C.calme(1 / 60); const m = vieux > 1500 ? (mode === 'telephone' ? 'Le téléphone n’envoie plus rien' : 'La caméra ne répond plus') : !C.vu ? 'Je ne te vois plus' : C.cadre === 'pres' ? 'Tu es trop près de la caméra' : C.cadre === 'tete' ? 'Ta tête sort de l’image' : ''; if (m !== vuAl) { vuAl = m; $('h-alerte').textContent = m; }

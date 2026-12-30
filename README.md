@@ -37,6 +37,8 @@ Tes mains tiennent sept secondes en tout, puis elles glissent. La barre en bas d
 
 Pour tourner, penche le buste à droite ou à gauche. Le rond orange en bas de l'écran montre l'angle lu.
 
+Pour regarder autour de toi, tourne, lève ou baisse la tête : la caméra du jeu suit. Ton gorille garde sa direction, tu peux donc surveiller le chat en courant. Le mouvement est amplifié, pour que tu gardes l'écran des yeux : le regard tourne environ deux fois plus que ta tête. Les petits mouvements, sous 4 degrés, ne comptent pas. La position droite prise à l'échauffement sert de milieu.
+
 Lever les deux bras relance une partie depuis l'écran de fin et reprend une partie en pause.
 
 ## Les trois jeux
@@ -72,6 +74,8 @@ Sur ces films, 117 frappes sont comptées pour 134 battements de bras, et le gor
 La liaison avec le téléphone a été testée sur le site en ligne, entre deux fenêtres du même ordinateur, avec un corps calculé à la place de l'image : le code, la liaison, les six gestes de l'échauffement, une partie, puis les bras levés pour rejouer. Aucun vrai téléphone n'a servi.
 
 La difficulté a été réglée avec un joueur simulé, au clavier. En contagion, sur douze parties commencées en souris, il tient de 18 à 150 secondes. S'il commence chat, tout le monde est attrapé en 40 à 96 secondes en facile et en normal ; en difficile, deux parties sur quatre vont au bout du temps. Un joueur immobile, en normal, est touché entre 5 et 66 secondes après le départ.
+
+Le suivi de la tête a été réglé avec deux personnages 3D, à 1,9 et 2,6 mètres. Le côté est lu juste jusqu'à 30 degrés, bras au repos ou en pleine course. Tête de profil, le regard n'avance plus. Lever et baisser la tête se lit moins finement que la tourner, et tête penchée sur l'épaule, l'image penche peu ou pas du tout. À plusieurs, les autres voient ton gorille lever et baisser la tête, pas la tourner.
 
 Le jeu à plusieurs a été essayé entre des navigateurs ouverts sur une même machine, de deux à huit joueurs, dans les trois jeux. Avec huit joueurs, le PC de l'hôte envoie environ 0,5 Mbit/s. Sur un réseau simulé, un gorille s'affiche 60 ms en retard sur un bon wifi et 200 ms sur une mauvaise liaison (90 à 170 ms de trajet, 8 % de pertes), soit un peu plus d'un mètre à la course. Il n'a pas été essayé entre deux maisons, ni à travers le relais.
 

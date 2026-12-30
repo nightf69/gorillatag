@@ -2,7 +2,7 @@
 import { borne, mel, vers } from './outils.js';
 
 export class Vue {
-  constructor(camera, monde) { this.c = camera; this.monde = monde; this.mode = 'titre'; this.t = 40; this.fov = 72; this.roulis = 0; this.net = true; }
+  constructor(camera, monde) { this.c = camera; this.monde = monde; this.mode = 'titre'; this.t = 40; this.fov = 72; this.roulis = 0; this.net = true; this.tete = { lacet: 0, tangage: 0, roulis: 0 }; }
   aller(m) { if (this.mode !== m) { this.mode = m; this.net = true; } }
   /** Quelque chose entre le gorille en l et un œil posé à l'angle a ? */
   cache(l, a, D, H) {
@@ -12,7 +12,9 @@ export class Vue {
   /** j : le joueur ; cible : ce que regarde la caméra à la fin ({x, y, z}) */
   maj(dt, j, cible = null) {
     const c = this.c; this.t += dt; if (this.mode === 'jeu') {
-      const k = borne((j.vitesse - 4) / 5), f = mel(72, 80, k); this.fov = vers(this.fov, f, 4, dt); this.roulis = vers(this.roulis, -j.penche * .055, 7, dt); c.position.set(j.p.x, j.yVue, j.p.z); c.rotation.set(j.tangage, -j.cap, this.roulis, 'YXZ');
+      const k = borne((j.vitesse - 4) / 5), f = mel(72, 80, k); this.fov = vers(this.fov, f, 4, dt); this.roulis = vers(this.roulis, -j.penche * .055, 7, dt); c.position.set(j.p.x, j.yVue, j.p.z);
+      // la tête du joueur tourne l'image, le corps garde sa direction
+      const t = this.tete; for (const i in t) t[i] = this.net ? j.tete[i] : vers(t[i], j.tete[i], 16, dt); c.rotation.set(borne(j.tangage + t.tangage, -1.35, 1.35), -j.cap - t.lacet, this.roulis - t.roulis, 'YXZ');
     } else {
       // un spectateur : il tourne lentement autour du gorille à suivre, plus près à la fin d'une partie
       const fin = this.mode === 'fin', q = cible || this.monde.centre, D = fin ? 3.6 : 5.2, H = fin ? 1.2 : 1.7, l = this.l ||= { x: q.x, y: q.y, z: q.z }, k = this.net ? 1 : 1 - Math.exp(-dt * (fin ? 2.5 : 2.2)); this.fov = fin ? 50 : 54; for (const i of ['x', 'y', 'z']) l[i] += (q[i] - l[i]) * k;
